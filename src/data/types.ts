@@ -1,0 +1,42 @@
+import type { ISODate } from '../engine/dates.ts';
+import type { LeaveType, Pass, Period, Settings } from '../engine/cycle.ts';
+import type { Numerals } from '../num.ts';
+import { DEFAULT_APPEARANCE, type Appearance } from '../theme/appearance.ts';
+
+export type Lang = 'ar' | 'en';
+
+export interface AppData {
+  version: 1;
+  lang: Lang;
+  /** Null until the user enters the service dates on first run. */
+  settings: Settings | null;
+  /** Real, user-edited periods in date order. The last one may be running (no end). */
+  log: Period[];
+  /** Short passes that sit outside the rotation. */
+  passes: Pass[];
+  /** Digits used across the app. */
+  numerals: Numerals;
+  /** Reminders on or off. */
+  notify: boolean;
+  /** The optional weekly "days left" ping. Off unless the user asks for it. */
+  weeklyPing: boolean;
+  /** Day of the last backup the user made, for the nudge. */
+  backupAt?: ISODate;
+  /** How the app is drawn: mode, accent and text size. */
+  appearance: Appearance;
+}
+
+export const EMPTY_DATA: AppData = {
+  version: 1,
+  lang: 'ar',
+  settings: null,
+  log: [],
+  passes: [],
+  numerals: 'latin',
+  notify: true,
+  weeklyPing: false,
+  appearance: DEFAULT_APPEARANCE,
+};
+
+export type { ISODate, LeaveType, Numerals, Pass, Period, Settings };
+export type { Appearance };

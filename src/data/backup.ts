@@ -1,0 +1,37 @@
+import { type AppData, EMPTY_DATA } from './types.ts';
+import { isISODate, validateLog, validatePasses, validateSettings } from './validate.ts';
+import type { Pass } from '../engine/cycle.ts';
+
+export function exportBackup(data: AppData): string {
+  return JSON.stringify({ app: 'ajaza', ...data }, null, 2);
+}
+
+export type ParseResult = { ok: true; data: AppData } | { ok: false; errors: string[] };
+
+export function parseBackup(text: string): ParseResult {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, errors: ['json'] };
+  }
+  if (typeof raw !== 'object' || raw === null) return { ok: false, errors: ['shape'] };
+  const r = raw as Record<string, unknown>;
+  if (r.app !== 'ajaza') return { ok: false, errors: ['app'] };
+  if (r.version !== 1) return { ok: false, errors: ['version'] };
+  const lang = r.lang === 'en' ? 'en' : 'ar';
+  const settings = (r.settings ?? null) as AppData['settings'];
+  const log = Array.isArray(r.log) ? (r.log as AppData['log']) : [];
+  const passes = Array.isArray(r.passes) ? (r.passes as Pass[]) : [];
+  const errors = [...(settings ? validateSettings(settings) : []), ...validateLog(log), ...validatePasses(passes)];
+  if (errors.length) return { ok: false, errors };
+  // Files written before these fields existed simply get the defaults.
+  const numerals = r.numerals === 'arabic' ? 'arabic' : 'latin';
+  const notify = r.notify === false ? false : true;
+  const weeklyPing = r.weeklyPing === true;
+  const backupAt = typeof r.backupAt === 'string' && isISODate(r.backupAt) ? r.backupAt : undefined;
+  const appearance = (r.appearance && typeof r.appearance === 'object' ? r.appearance : EMPTY_DATA.appearance) as AppData['appearance'];
+  const data: AppData = { ...EMPTY_DATA, lang, settings, log, passes, numerals, notify, weeklyPing, appearance };
+  if (backupAt) data.backupAt = backupAt;
+  return { ok: true, data };
+}

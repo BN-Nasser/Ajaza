@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { isISODate, validateLog, validateSettings } from './validate.ts';
+import { exportBackup, parseBackup } from './backup.ts';
+import { Store, type KV } from './store.ts';
+import { EMPTY_DATA, type AppData } from './types.ts';
+
+const settings = { startDate: '2026-12-03', endDate: '2027-09-01', stayDays: 15, leaveDays: 15 };
+
+test('isISODate rejects impossible dates', () => {
+  assert.equal(isISODate('2027-02-29'), false);
+  assert.equal(isISODate('2028-02-29'), true);
+  assert.equal(isISODate('2027-1-5'), false);
+});
+
+test('settings validation', () => {
+  assert.deepEqual(validateSettings(settings), []);
+  assert.ok(validateSettings({ ...settings, endDate: '2026-12-03' }).includes('endBeforeStart'));
+  assert.ok(validateSettings({ ...settings, leaveDays: 0 }).includes('leaveDays'));
+  assert.ok(validateSettings({ ...settings, stayDays: 2.5 }).includes('stayDays'));
+});
+
+test('log validation catches gaps, overlaps and repeated kinds', () => {
+  const ok = [
+    { kind: 'stay', start: '2026-12-03', end: '2026-12-17' },
+    { kind: 'leave', start: '2026-12-18', end: '2026-12-31' },
+    { kind: 'stay', start: '2027-01-01' },
+  ] as const;
+  assert.deepEqual(validateLog([...ok]), []);
+  assert.ok(validateLog([ok[0], { ...ok[1], start: '2026-12-20' }]).some((e) => e.startsWith('gap')));
+  assert.ok(validateLog([ok[0], { ...ok[1], start: '2026-12-17' }]).some((e) => e.startsWith('gap')));
+  assert.ok(validateLog([ok[0], { kind: 'stay', start: '2026-12-18' }]).some((e) => e.startsWith('alternate')));
+  assert.ok(validateLog([{ kind: 'stay', start: '2026-12-03' }, ok[1]]).some((e) => e.startsWith('open')));
+});
+
+test('backup round trip keeps everything', () => {
+  const data: AppData = {
+    ...EMPTY_DATA,
+    lang: 'en',
+    settings,
+    log: [{ kind: 'stay', start: '2026-12-03', end: '2026-12-19' }],
+  };
+  const res = parseBackup(exportBackup(data));
+  assert.equal(res.ok, true);
+  if (res.ok) assert.deepEqual(res.data, data);
+});
+
+test('restore refuses bad files', () => {
+  assert.equal(parseBackup('not json').ok, false);
+  assert.equal(parseBackup('{"app":"other"}').ok, false);
+  const bad = JSON.stringify({ app: 'ajaza', version: 1, settings: { ...settings, endDate: '2020-01-01' }, log: [] });
+  assert.equal(parseBackup(bad).ok, false);
+});
+
+test('store persists and reloads', async () => {
+  const mem = new Map<string, string>();
+  const kv: KV = { getItem: async (k) => mem.get(k) ?? null, setItem: async (k, v) => void mem.set(k, v) };
+  const a = new Store(kv);
+  assert.equal((await a.load()).settings, null);
+  await a.save({ ...EMPTY_DATA, settings });
+  const b = new Store(kv);
+  assert.deepEqual((await b.load()).settings, settings);
+});
+
+test('passes travel in the backup and are validated', () => {
+  const data: AppData = { ...EMPTY_DATA, settings, log: [{ kind: 'stay', start: '2026-12-03' }], passes: [{ start: '2027-01-05', end: '2027-01-06', label: 'إذن' }] };
+  const back = parseBackup(exportBackup(data));
+  assert.equal(back.ok, true);
+  if (back.ok) {
+    assert.deepEqual(back.data.passes, data.passes);
+    assert.equal(back.data.numerals, 'latin');
+    assert.equal(back.data.notify, true);
+  }
+  const bad = parseBackup(JSON.stringify({ app: 'ajaza', version: 1, settings, log: [], passes: [{ start: '2027-01-06', end: '2027-01-05' }] }));
+  assert.equal(bad.ok, false);
+});
+
+test('leave kinds must sit on leaves only', () => {
+  const withType = (kind: 'stay' | 'leave', leaveType?: 'normal' | 'sick' | 'casual') => validateLog([{ kind, start: '2026-12-03', end: '2026-12-10', ...(leaveType ? { leaveType } : {}) }]);
+  assert.deepEqual(withType('leave', 'sick'), []);
+  assert.ok(withType('stay', 'sick').some((e) => e.startsWith('leaveType')));
+  assert.deepEqual(withType('leave'), []);
+});
