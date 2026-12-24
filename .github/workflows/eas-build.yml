@@ -1,0 +1,29 @@
+name: Build Ajaza APK (local EAS build, Expo keystore)
+on:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build signed APK locally with the Expo keystore
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          AJAZA_RUNTIME_VERSION: '0.4.2'
+        run: |
+          npx --yes eas-cli@latest build --platform android --profile apk --local --non-interactive --output ./Ajaza.apk
+          ls -l ./Ajaza.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ajaza-apk
+          path: ./Ajaza.apk

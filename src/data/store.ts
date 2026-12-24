@@ -1,4 +1,5 @@
-import { type AppData, EMPTY_DATA } from './types.ts';
+import { type AppData } from './types.ts';
+import { DEFAULT_DATA } from './defaultState.ts';
 import { parseBackup, exportBackup } from './backup.ts';
 
 export interface KV {
@@ -9,7 +10,7 @@ export interface KV {
 const KEY = 'ajaza.data.v1';
 
 export class Store {
-  private cache: AppData = EMPTY_DATA;
+  private cache: AppData = DEFAULT_DATA;
   private kv: KV;
   constructor(kv: KV) {
     this.kv = kv;
