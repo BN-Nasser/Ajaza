@@ -1,8 +1,8 @@
 {
-  "versionCode": 56,
-  "versionName": "0.9.6",
-  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.9.6/Ajaza-0.9.6.apk",
-  "sha256": "cdb5402e467b5441c471749d3411b74c657e2c16baeba6c6730385461b59961c",
-  "size": 33419540,
-  "notes": "Ajaza 0.9.6 (build 56): the readings beside the dial with a key of coloured dots, a clear centre with only the percentage, two colour slots and five transparency steps per placed widget, and everything inside scaling with the widget."
+  "versionCode": 57,
+  "versionName": "0.9.7",
+  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.9.7/Ajaza-0.9.7.apk",
+  "sha256": "685624772e0793c054e29309b3fa1609c2d44b659d79a2dda33e9d6cfd73787b",
+  "size": 33421036,
+  "notes": "Ajaza 0.9.7 (build 57): ضيف asks the launcher from the running screen, and if no widget appears the tab says so and shows the manual steps."
 }
