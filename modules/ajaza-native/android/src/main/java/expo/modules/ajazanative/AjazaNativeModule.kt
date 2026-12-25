@@ -137,6 +137,11 @@ class AjazaNativeModule : Module() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
       builder.setChronometerCountDown(true)
     }
+    // The countdown ends when the period does. Without this it keeps counting past its target and
+    // reads as a negative time until the app is opened again, so the notification takes itself away
+    // at the moment it reaches zero.
+    val left = targetAt - System.currentTimeMillis()
+    if (left > 0) builder.setTimeoutAfter(left)
     if (content != null) builder.setContentIntent(content)
 
     manager.notify(COUNTDOWN_ID, builder.build())

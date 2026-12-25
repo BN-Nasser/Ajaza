@@ -142,9 +142,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
   rawRef.current = raw;
   const pastRef = useRef<AppData[]>([]);
 
+  // The page has to turn by itself. A timer set for the next midnight would miss a clock change,
+  // a timezone change or a manual date edit, so the date is simply re-read once a minute while the
+  // app is in front: every percentage and day number moves on its own, and nothing redraws when
+  // the date has not moved. Coming back to the app re-reads it at once rather than waiting.
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (st) => st === 'active' && setToday(todayISO()));
-    return () => sub.remove();
+    const reread = () => {
+      const now = todayISO();
+      setToday((prev) => (prev === now ? prev : now));
+    };
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && reread());
+    const id = setInterval(reread, 60 * 1000);
+    reread();
+    return () => {
+      sub.remove();
+      clearInterval(id);
+    };
   }, []);
 
   useEffect(() => {
