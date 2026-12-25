@@ -8,14 +8,14 @@ export interface UpdateInfo {
   size?: number;
 }
 
-/** Validates the manifest published in Ajaza-releases. Returns null for anything unexpected. */
+/** Validates the manifest published in Ajaza. Returns null for anything unexpected. */
 export function parseManifest(raw: unknown): UpdateInfo | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   if (!Number.isInteger(r.versionCode) || (r.versionCode as number) < 1) return null;
   if (typeof r.versionName !== 'string' || typeof r.apkUrl !== 'string') return null;
   // Only the project's own releases are accepted as a download source.
-  if (!r.apkUrl.startsWith('https://github.com/BN-Nasser/Ajaza-releases/releases/download/')) return null;
+  if (!r.apkUrl.startsWith('https://github.com/BN-Nasser/Ajaza/releases/download/')) return null;
   return {
     versionCode: r.versionCode as number,
     versionName: r.versionName,

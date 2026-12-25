@@ -24,6 +24,8 @@ export interface Stats {
   halfService: ISODate;
   last100: ISODate;
   lastLeaveStart: ISODate | null;
+  /** Leave and stay days inside each calendar month of the plan, oldest first. */
+  byMonth: { ym: string; leave: number; stay: number }[];
 }
 
 const within = (a: ISODate, b: ISODate, from: ISODate, to: ISODate) => {
@@ -64,6 +66,19 @@ export function computeStats(s: Settings, log: Period[], passes: Pass[], today: 
   const planned = plan.periods.filter((p) => p.kind === 'leave');
   const lastLeaveStart = planned.length ? planned[planned.length - 1].start : null;
 
+  const months = new Map<string, { ym: string; leave: number; stay: number }>();
+  for (const p of plan.periods) {
+    if (!p.end) continue;
+    for (let d = p.start; d <= p.end; d = addDays(d, 1)) {
+      const ym = d.slice(0, 7);
+      const m = months.get(ym) ?? { ym, leave: 0, stay: 0 };
+      if (p.kind === 'leave') m.leave += 1;
+      else m.stay += 1;
+      months.set(ym, m);
+    }
+  }
+  const byMonth = [...months.values()].sort((a, b) => (a.ym < b.ym ? -1 : 1));
+
   return {
     served,
     total,
@@ -81,5 +96,6 @@ export function computeStats(s: Settings, log: Period[], passes: Pass[], today: 
     halfService: addDays(s.startDate, Math.floor((total - 1) / 2)),
     last100: addDays(s.endDate, -99),
     lastLeaveStart,
+    byMonth,
   };
 }

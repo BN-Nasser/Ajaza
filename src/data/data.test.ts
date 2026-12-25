@@ -4,7 +4,6 @@ import { isISODate, validateLog, validateSettings } from './validate.ts';
 import { exportBackup, parseBackup } from './backup.ts';
 import { Store, type KV } from './store.ts';
 import { EMPTY_DATA, type AppData } from './types.ts';
-import { DEFAULT_DATA } from './defaultState.ts';
 
 const settings = { startDate: '2026-12-03', endDate: '2027-09-01', stayDays: 15, leaveDays: 15 };
 
@@ -57,8 +56,7 @@ test('store persists and reloads', async () => {
   const mem = new Map<string, string>();
   const kv: KV = { getItem: async (k) => mem.get(k) ?? null, setItem: async (k, v) => void mem.set(k, v) };
   const a = new Store(kv);
-  // A fresh install starts from the shipped default, so settings are already filled.
-  assert.deepEqual((await a.load()).settings, DEFAULT_DATA.settings);
+  assert.equal((await a.load()).settings, null);
   await a.save({ ...EMPTY_DATA, settings });
   const b = new Store(kv);
   assert.deepEqual((await b.load()).settings, settings);

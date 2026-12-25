@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FS from 'expo-file-system/legacy';
 import { useApp } from '../state/AppContext.tsx';
-import { t } from '../i18n/strings.ts';
+import { t, type StringKey } from '../i18n/strings.ts';
 import { colors } from '../theme/colors.ts';
+import { ACCENTS, seriesFor, type Accent, type PaletteName, type Shape } from '../theme/appearance.ts';
 import { font, geo, leading, radius, space } from '../theme/tokens.ts';
 import { addDays, diffDays } from '../engine/dates.ts';
 import { todayISO } from '../format.ts';
 import { validateSettings } from '../data/validate.ts';
 import { exportBackup, parseBackup } from '../data/backup.ts';
 import type { Settings } from '../data/types.ts';
-import { Card, Chip, EmptyState, Label, Value, common, useAlign, useNum, useStyles } from '../ui/common.tsx';
+import { useAlign, useNum, useStyles } from '../ui/common.tsx';
+import { Action, Entry, Note, Page, SectionMark, Segmented } from '../ui/system.tsx';
+import { SHAPES, ServiceShape } from '../ui/shapes.tsx';
 import { DateField, NumberStepper } from '../ui/DateField.tsx';
 import { VERSION_NAME } from '../version.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -20,8 +23,11 @@ import { planSummary } from '../share/summary.ts';
 import { planIcs } from '../share/ics.ts';
 import { shareTextFile } from '../share/files.ts';
 import { ensurePermission } from '../notify/schedule.ts';
+import { NativeCheck } from '../ui/NativeCheck.tsx';
 
-export function SettingsScreen() {
+type TabId = 'service' | 'look' | 'notify' | 'data' | 'updates' | 'about';
+
+export function SettingsScreen({ initialTab = 'service' }: { initialTab?: TabId } = {}) {
   const s = useStyles(makeStyles);
   const app = useApp();
   const { lang, updater: up, numerals, appearance } = app;
@@ -31,9 +37,10 @@ export function SettingsScreen() {
     app.data.settings ?? { startDate: todayISO(), endDate: addDays(todayISO(), 365), stayDays: 15, leaveDays: 15 },
   );
   const [msg, setMsg] = useState('');
-  const [advanced, setAdvanced] = useState(false);
+  const [tab, setTab] = useState<TabId>(initialTab);
   const [showUpdates, setShowUpdates] = useState(false);
   const [denied, setDenied] = useState(false);
+  const [line, setLine] = useState('');
 
   useEffect(() => {
     if (app.data.settings) setDraft(app.data.settings);
@@ -115,252 +122,397 @@ export function SettingsScreen() {
 
   const backupAge = app.data.backupAt ? diffDays(app.data.backupAt, todayISO()) : null;
 
-  if (advanced) {
-    return (
-      <ScrollView contentContainerStyle={s.body}>
-        <Pressable onPress={() => setAdvanced(false)} style={s.back} hitSlop={8}>
-          <Icon name={lang === 'ar' ? 'chevRight' : 'chevLeft'} color={colors.leave} size={18} />
-          <Text style={s.backText}>{t(lang, 'settings')}</Text>
-        </Pressable>
-        <Text style={[s.title, align]}>{t(lang, 'advancedLbl')}</Text>
-        <Text style={[s.hint, align]}>{t(lang, 'advancedHint')}</Text>
+  const pickBackupFolder = async () => {
+    try {
+      const p = await FS.StorageAccessFramework.requestDirectoryPermissionsAsync();
+      if (!p.granted) return setMsg(t(lang, 'folderNo'));
+      app.setBackupDir(p.directoryUri);
+      setMsg(t(lang, 'folderSet'));
+    } catch {
+      setMsg(t(lang, 'folderErr'));
+    }
+  };
 
-        <Card>
-          <Label>{t(lang, 'numerals')}</Label>
-          <View style={common.gap}>
-            <Chip flex={1} label={t(lang, 'numeralsLatin')} tone={numerals === 'latin' ? colors.leave : undefined} onPress={() => app.setNumerals('latin')} />
-            <Chip flex={1} label={t(lang, 'numeralsArabic')} tone={numerals === 'arabic' ? colors.leave : undefined} onPress={() => app.setNumerals('arabic')} />
-          </View>
-        </Card>
+  const runBackupNow = async () => {
+    const ok = await app.backupNow();
+    setMsg(ok ? t(lang, 'backupDone') : t(lang, 'backupErr'));
+  };
 
-        <Card>
-          <Label>{t(lang, 'language')}</Label>
-          <View style={common.row}>
-            <Value>{lang === 'ar' ? 'العربية' : 'English'}</Value>
-            <Chip label={lang === 'ar' ? 'English' : 'العربية'} onPress={() => app.setLang(lang === 'ar' ? 'en' : 'ar')} />
-          </View>
-        </Card>
 
-        <Card>
-          <View style={common.row}>
-            <Label>{t(lang, 'weeklyPing')}</Label>
-            <Chip
-              label={t(lang, app.data.weeklyPing ? 'offLbl' : 'onLbl')}
-              tone={app.data.weeklyPing ? colors.leave : undefined}
-              onPress={() => app.setWeekly(!app.data.weeklyPing)}
-            />
-          </View>
-        </Card>
+  const accents: Accent[] = ['paper', 'amber', 'teal', 'blue'];
+  const accentKey = (a: Accent) => ('accent' + a.charAt(0).toUpperCase() + a.slice(1)) as StringKey;
 
-        <Card>
-          <Label>{t(lang, 'sharePlan')}</Label>
-          <View style={common.gap}>
-            <Chip
-              flex={1}
-              label={<View style={common.gap}><Icon name="share" color={colors.text} size={18} /><Text style={s.chipLbl}>{t(lang, 'sharePlan')}</Text></View>}
-              onPress={() => void sharePlan()}
-            />
-            <Chip
-              flex={1}
-              label={<View style={common.gap}><Icon name="calendar" color={colors.text} size={18} /><Text style={s.chipLbl}>{t(lang, 'exportCal')}</Text></View>}
-              onPress={() => void exportCalendar()}
-            />
-          </View>
-        </Card>
-
-        <Card>
-          <Label>{t(lang, 'restore')}</Label>
-          <Text style={[s.hint, align, { marginBottom: space.sm }]}>{t(lang, 'restoreHintFile')}</Text>
-          <Chip
-            label={<View style={common.gap}><Icon name="refresh" color={colors.text} size={18} /><Text style={s.chipLbl}>{t(lang, 'restoreFile')}</Text></View>}
-            onPress={() => void restoreFromFile()}
-          />
-        </Card>
-
-        {msg ? <Text style={[s.msg, align]}>{msg}</Text> : null}
-        <View style={{ height: space.xxl }} />
-      </ScrollView>
-    );
-  }
+  const tabs: { id: TabId; label: StringKey }[] = [
+    { id: 'service', label: 'settingsTabService' },
+    { id: 'look', label: 'settingsTabLook' },
+    { id: 'notify', label: 'settingsTabNotify' },
+    { id: 'data', label: 'settingsTabData' },
+    { id: 'updates', label: 'settingsTabUpdates' },
+    { id: 'about', label: 'settingsTabAbout' },
+  ];
 
   return (
-    <ScrollView contentContainerStyle={s.body}>
+    <Page>
       <Text style={[s.title, align]}>{t(lang, 'settings')}</Text>
 
-      <Card>
-        <DateField label={t(lang, 'serviceStart')} value={draft.startDate} onChange={(v) => apply({ startDate: v })} />
-        <DateField label={t(lang, 'serviceEnd')} value={draft.endDate} onChange={(v) => apply({ endDate: v })} />
-      </Card>
+      {/* The tabs: the chosen one is the page's ink with the rule under it, the rest are words. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabBar} contentContainerStyle={s.tabBarInner}>
+        {tabs.map((x) => {
+          const on = x.id === tab;
+          return (
+            <Pressable
+              key={x.id}
+              onPress={() => setTab(x.id)}
+              style={({ pressed }) => [s.tab, pressed ? { opacity: 0.6 } : null]}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={t(lang, x.label)}
+              testID={`settings-tab-${x.id}`}
+            >
+              <Text style={[s.tabText, on ? s.tabTextOn : null]}>{t(lang, x.label)}</Text>
+              <View style={[s.tabRule, on ? { backgroundColor: colors.text } : null]} />
+            </Pressable>
+          );
+        })}
+      </ScrollView>
 
-      <Card>
-        <NumberStepper label={t(lang, 'stayDays')} value={draft.stayDays} onChange={(v) => apply({ stayDays: v })} />
-        <NumberStepper label={t(lang, 'leaveDays')} value={draft.leaveDays} onChange={(v) => apply({ leaveDays: v })} />
-      </Card>
+      {tab === 'service' ? (
+        <>
+          <SectionMark>{t(lang, 'serviceLbl')}</SectionMark>
+          <DateField label={t(lang, 'serviceStart')} value={draft.startDate} onChange={(v) => apply({ startDate: v })} />
+          <DateField label={t(lang, 'serviceEnd')} value={draft.endDate} onChange={(v) => apply({ endDate: v })} />
+          <NumberStepper label={t(lang, 'stayDays')} value={draft.stayDays} onChange={(v) => apply({ stayDays: v })} />
+          <NumberStepper label={t(lang, 'leaveDays')} value={draft.leaveDays} onChange={(v) => apply({ leaveDays: v })} />
 
-      <Card>
-        <Label>{t(lang, 'defaultKindLbl')}</Label>
-        <View style={common.gap}>
-          {(['stay', 'leave'] as const).map((k) => {
-            const on = (draft.defaultKind ?? 'stay') === k;
-            const kt = k === 'stay' ? colors.stay : colors.leave;
-            return (
-              <Chip
-                key={k}
-                flex={1}
-                label={t(lang, k)}
-                tone={on ? kt : undefined}
-                onPress={() => apply({ defaultKind: k })}
+          <SectionMark>{t(lang, 'defaultKindLbl')}</SectionMark>
+          <View style={s.row}>
+            <Text style={s.rowLabel}>{t(lang, 'kindLbl')}</Text>
+            <View style={s.rowCtl}>
+              <Segmented
+                compact
+                value={draft.defaultKind ?? 'stay'}
+                options={[
+                  { id: 'stay' as const, label: t(lang, 'stay'), tone: colors.stay },
+                  { id: 'leave' as const, label: t(lang, 'leave'), tone: colors.leave },
+                ]}
+                onChange={(k) => apply({ defaultKind: k })}
               />
-            );
-          })}
-        </View>
-        <Text style={[s.hint, align, { marginTop: space.sm }]}>{t(lang, 'defaultKindHint')}</Text>
-      </Card>
+            </View>
+          </View>
+          <Note>{t(lang, 'defaultKindHint')}</Note>
+        </>
+      ) : null}
 
-      <Card>
-        <Label>{t(lang, 'appearanceLbl')}</Label>
-        <Text style={[s.hint, align, { marginBottom: space.xs }]}>{t(lang, 'modeLbl')}</Text>
-        <View style={common.gap}>
-          {(['dark', 'light'] as const).map((m) => (
-            <Chip
-              key={m}
-              flex={1}
-              label={t(lang, m === 'dark' ? 'darkLbl' : 'lightLbl')}
-              tone={appearance.mode === m ? colors.leave : undefined}
-              onPress={() => app.setMode(m)}
-            />
-          ))}
-        </View>
-        <Text style={[s.hint, align, { marginTop: space.md, marginBottom: space.xs }]}>{t(lang, 'accentLbl')}</Text>
-        <View style={common.gap}>
-          {(['amber', 'teal', 'brass', 'blue'] as const).map((a) => {
-            const hex = { amber: '#F0A63C', teal: '#58C8B0', brass: '#C8A15A', blue: '#7AA7E8' }[a];
-            const on = appearance.accent === a;
+      {tab === 'look' ? (
+        <>
+          <SectionMark>{t(lang, 'appearanceLbl')}</SectionMark>
+          <View style={s.row}>
+            <Text style={s.rowLabel}>{t(lang, 'modeLbl')}</Text>
+            <View style={s.rowCtl}>
+              <Segmented
+                compact
+                value={appearance.mode}
+                options={[
+                  { id: 'dark' as const, label: t(lang, 'darkLbl') },
+                  { id: 'light' as const, label: t(lang, 'lightLbl') },
+                ]}
+                onChange={(m) => app.setMode(m)}
+              />
+            </View>
+          </View>
+          <View style={[s.row, s.swatchRow]}>
+            {accents.map((a) => {
+              const on = appearance.accent === a;
+              return (
+                <Pressable
+                  key={a}
+                  onPress={() => app.setAccent(a)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={t(lang, accentKey(a))}
+                  style={[s.swatchWrap, on ? { borderColor: colors.text } : null]}
+                >
+                  <View style={[s.swatch, { backgroundColor: ACCENTS[a].accent }]}>
+                    {on ? <Icon name="check" color={ACCENTS[a].onAccent} size={14} strokeWidth={3} /> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+            <Text style={s.swatchLbl}>{t(lang, 'accentLbl')}</Text>
+          </View>
+          <View style={s.row}>
+            <Text style={s.rowLabel}>{t(lang, 'textSizeLbl')}</Text>
+            <View style={s.rowCtl}>
+              <Segmented
+                compact
+                value={appearance.scale}
+                options={[
+                  { id: 's' as const, label: t(lang, 'sizeS') },
+                  { id: 'm' as const, label: t(lang, 'sizeM') },
+                  { id: 'l' as const, label: t(lang, 'sizeL') },
+                ]}
+                onChange={(k) => app.setScale(k)}
+              />
+            </View>
+          </View>
+
+          <SectionMark>{t(lang, 'shapeLbl')}</SectionMark>
+          <View style={s.shapeRow}>
+            {SHAPES.map((sh) => {
+              const on = appearance.shape === sh;
+              return (
+                <Pressable
+                  key={sh}
+                  onPress={() => app.setShape(sh)}
+                  style={({ pressed }) => [s.shapeTile, on ? { borderColor: colors.text } : null, pressed ? { opacity: 0.6 } : null]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={t(lang, shapeKey(sh))}
+                  testID={`shape-${sh}`}
+                >
+                  <View style={s.shapePreview}>
+                    <ServiceShape shape={sh} periods={PREVIEW_PERIODS} today={todayISO()} progress={0.35} compact />
+                  </View>
+                  <Text style={[s.shapeName, on ? { color: colors.text } : null]}>{t(lang, shapeKey(sh))}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <SectionMark>{t(lang, 'paletteLbl')}</SectionMark>
+          {(Object.keys(PALETTE_KEYS) as PaletteName[]).map((key) => {
+            const on = appearance.palette === key;
+            const set = seriesFor({ ...appearance, palette: key });
             return (
               <Pressable
-                key={a}
-                onPress={() => app.setAccent(a)}
-                accessibilityLabel={t(lang, ('accent' + a.charAt(0).toUpperCase() + a.slice(1)) as 'accentAmber')}
-                style={[s.swatch, { backgroundColor: hex }, on ? { borderColor: colors.text, borderWidth: 2 } : null]}
-              />
+                key={key}
+                onPress={() => app.setPalette(key)}
+                style={({ pressed }) => [s.palRow, pressed ? { opacity: 0.6 } : null]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={t(lang, PALETTE_KEYS[key])}
+                testID={`palette-${key}`}
+              >
+                <Text style={[s.palName, on ? { color: colors.text, fontWeight: '700' } : null]}>{t(lang, PALETTE_KEYS[key])}</Text>
+                <View style={s.palDots}>
+                  {(['stay', 'leave', 'ramadan', 'pass'] as const).map((k) => (
+                    <View key={k} style={[s.palDot, { backgroundColor: set[k] }]} />
+                  ))}
+                </View>
+                {on ? <Icon name="check" color={colors.text} size={16} strokeWidth={2.4} /> : null}
+              </Pressable>
             );
           })}
-        </View>
-        <Text style={[s.hint, align, { marginTop: space.md, marginBottom: space.xs }]}>{t(lang, 'textSizeLbl')}</Text>
-        <View style={common.gap}>
-          {(['s', 'm', 'l'] as const).map((k) => (
-            <Chip
-              key={k}
-              flex={1}
-              label={t(lang, k === 's' ? 'sizeS' : k === 'm' ? 'sizeM' : 'sizeL')}
-              tone={appearance.scale === k ? colors.leave : undefined}
-              onPress={() => app.setScale(k)}
-            />
-          ))}
-        </View>
-      </Card>
 
-      <Card>
-        <View style={common.row}>
-          <Label>{t(lang, 'notifications')}</Label>
-          <View style={common.gap}>
-            {([true, false] as const).map((on) => (
-              <Chip
-                key={String(on)}
-                label={t(lang, on ? 'onLbl' : 'offLbl')}
-                tone={app.data.notify === on ? colors.leave : undefined}
-                onPress={() => {
-                  if (app.data.notify !== on) void toggleNotify();
+          <SectionMark>{t(lang, 'numerals')}</SectionMark>
+          <View style={s.pad}>
+            <Segmented
+              value={numerals}
+              options={[
+                { id: 'latin' as const, label: t(lang, 'numeralsLatin') },
+                { id: 'arabic' as const, label: t(lang, 'numeralsArabic') },
+              ]}
+              onChange={(v) => app.setNumerals(v)}
+            />
+          </View>
+
+          <SectionMark>{t(lang, 'language')}</SectionMark>
+          <Entry label={lang === 'ar' ? 'العربية' : 'English'} value={lang === 'ar' ? 'English' : 'العربية'} chevron onPress={() => app.setLang(lang === 'ar' ? 'en' : 'ar')} last />
+        </>
+      ) : null}
+
+      {tab === 'notify' ? (
+        <>
+          <SectionMark>{t(lang, 'notifications')}</SectionMark>
+          <View style={s.row}>
+            <Text style={s.rowLabel}>{t(lang, 'notifications')}</Text>
+            <View style={s.rowCtl}>
+              <Segmented
+                compact
+                value={app.data.notify ? 'on' : 'off'}
+                options={[
+                  { id: 'on' as const, label: t(lang, 'onLbl') },
+                  { id: 'off' as const, label: t(lang, 'offLbl') },
+                ]}
+                onChange={(v) => {
+                  if ((v === 'on') !== app.data.notify) void toggleNotify();
                 }}
               />
-            ))}
+            </View>
           </View>
-        </View>
-        {denied ? <Text style={[s.nudge, align]}>{t(lang, 'notifyPerm')}</Text> : null}
-      </Card>
+          {denied ? <Note tone={colors.stay}>{t(lang, 'notifyPerm')}</Note> : null}
+          <Note>{t(lang, 'remindersHint')}</Note>
 
-      <Card>
-        <View style={common.row}>
-          <Label>{t(lang, 'backup')}</Label>
-          <Text style={s.ver}>
-            {t(lang, 'lastBackup')}: {app.data.backupAt ? `${n(backupAge ?? 0)} ${t(lang, 'daysUnit')}` : t(lang, 'neverBacked')}
-          </Text>
-        </View>
-        {backupAge === null || backupAge > 30 ? <Text style={[s.nudge, align]}>{t(lang, 'backupNudge')}</Text> : null}
-        <View style={[common.gap, { marginTop: space.sm }]}>
-          <Chip
-            flex={1}
-            tone={colors.leave}
-            label={<View style={common.gap}><Icon name="file" color={colors.leave} size={18} /><Text style={[s.chipLbl, { color: colors.leave }]}>{t(lang, 'backupFile')}</Text></View>}
-            onPress={() => void saveBackupFile()}
-          />
-        </View>
-      </Card>
+          <SectionMark>{t(lang, 'countdownToggle')}</SectionMark>
+          <View style={s.row}>
+            <Text style={s.rowLabel}>{t(lang, 'countdownToggle')}</Text>
+            <View style={s.rowCtl}>
+              <Segmented
+                compact
+                value={app.data.countdown ? 'on' : 'off'}
+                options={[
+                  { id: 'on' as const, label: t(lang, 'onLbl') },
+                  { id: 'off' as const, label: t(lang, 'offLbl') },
+                ]}
+                onChange={(v) => app.setCountdown(v === 'on')}
+              />
+            </View>
+          </View>
+          <Note>{t(lang, 'countdownHint')}</Note>
 
-      <Card>
-        <View style={common.row}>
-          <Label>{t(lang, 'updatesTitle')}</Label>
-          <Text style={s.ver}>{t(lang, 'versionLbl')} {VERSION_NAME}</Text>
-        </View>
-        <Text style={[s.msg, align, { marginBottom: space.sm }]}>
-          {up.state === 'checking' ? t(lang, 'checking')
-            : up.state === 'uptodate' ? t(lang, 'upToDate')
-            : up.state === 'error' ? t(lang, up.reason === 'checksum' || up.reason === 'size' ? 'badFile' : up.reason === 'noChecksum' ? 'noChecksum' : 'updateErr')
-            : up.state === 'verifying' ? t(lang, 'verifying')
-            : up.state === 'downloading' ? `${t(lang, 'downloading')} ${Math.round(up.progress * 100)}%`
-            : up.state === 'installing' ? t(lang, 'opening')
-            : up.state === 'needPermission' ? t(lang, 'needPermMsg')
-            : up.state === 'available' && up.info ? `${t(lang, 'newVersion')} ${up.info.versionName}${up.info.notes ? ' · ' + up.info.notes : ''}`
-            : ' '}
-        </Text>
-        <View style={common.gap}>
-          <Chip
-            flex={1}
-            tone={up.state === 'available' || up.state === 'otaAvailable' ? colors.leave : undefined}
-            label={<View style={common.gap}><Icon name="download" color={up.state === 'available' || up.state === 'otaAvailable' ? colors.leave : colors.text} size={18} /><Text style={[s.chipLbl, up.state === 'available' || up.state === 'otaAvailable' ? { color: colors.leave } : null]}>{t(lang, 'openUpdatesLbl')}</Text></View>}
-            onPress={() => setShowUpdates(true)}
-          />
-        </View>
-      </Card>
+          <SectionMark>{t(lang, 'weeklyPing')}</SectionMark>
+          <View style={s.row}>
+            <Text style={s.rowLabel}>{t(lang, 'weeklyPing')}</Text>
+            <View style={s.rowCtl}>
+              <Segmented
+                compact
+                value={app.data.weeklyPing ? 'on' : 'off'}
+                options={[
+                  { id: 'on' as const, label: t(lang, 'onLbl') },
+                  { id: 'off' as const, label: t(lang, 'offLbl') },
+                ]}
+                onChange={(v) => app.setWeekly(v === 'on')}
+              />
+            </View>
+          </View>
+        </>
+      ) : null}
 
-      <Pressable onPress={() => setAdvanced(true)} style={({ pressed }) => [s.advRow, pressed ? { opacity: 0.6 } : null]}>
-        <View style={common.gap}>
-          <Icon name="settings" color={colors.muted} size={17} />
-          <Text style={s.advText}>{t(lang, 'advancedLbl')}</Text>
-        </View>
-        <Icon name={lang === 'ar' ? 'chevLeft' : 'chevRight'} color={colors.muted} size={16} />
-      </Pressable>
+      {tab === 'data' ? (
+        <>
+          <SectionMark>{t(lang, 'autoBackupLbl')}</SectionMark>
+          <Note>{t(lang, 'autoBackupHint')}</Note>
+          <Action label={t(lang, 'chooseFolder')} onPress={() => void pickBackupFolder()} icon="chevRight" />
+          {app.data.backupDir ? <Action label={t(lang, 'folderOk')} onPress={() => void runBackupNow()} icon="chevRight" tone={colors.leave} /> : null}
+          <Entry label={t(lang, 'lastBackup')} value={app.data.backupAt ? `${n(backupAge ?? 0)} ${t(lang, 'daysUnit')}` : t(lang, 'neverBacked')} />
+          {backupAge === null || backupAge > 30 ? <Note tone={colors.stay}>{t(lang, 'backupNudge')}</Note> : null}
+          <Action label={t(lang, 'backupFile')} onPress={() => void saveBackupFile()} icon="file" strong />
 
-      {msg ? <Text style={[s.msg, align]}>{msg}</Text> : null}
+          <SectionMark>{t(lang, 'restore')}</SectionMark>
+          <Note>{t(lang, 'restoreHintFile')}</Note>
+          <Action label={t(lang, 'restoreFile')} onPress={() => void restoreFromFile()} icon="refresh" strong />
+
+          <SectionMark>{t(lang, 'sharePlan')}</SectionMark>
+          <Action label={t(lang, 'sharePlan')} onPress={() => void sharePlan()} icon="share" />
+          <Action label={t(lang, 'exportCal')} onPress={() => void exportCalendar()} icon="calendar" />
+
+          <SectionMark>{t(lang, 'myLinesLbl')}</SectionMark>
+          <Note>{t(lang, 'myLinesHint')}</Note>
+          <View style={s.lineAdd}>
+            <TextInput
+              value={line}
+              onChangeText={setLine}
+              placeholder={t(lang, 'notePh')}
+              placeholderTextColor={colors.muted}
+              style={[s.input, { textAlign: align.textAlign }]}
+            />
+            <Pressable
+              onPress={() => {
+                if (app.addQuote(line)) setLine('');
+              }}
+              style={s.addBtn}
+              accessibilityLabel={t(lang, 'addLbl')}
+            >
+              <Icon name="plus" color={colors.text} size={17} />
+            </Pressable>
+          </View>
+          {(app.data.userQuotes ?? []).map((quote, i) => (
+            <Entry
+              key={`${quote}-${i}`}
+              label={`\u201C${quote}\u201D`}
+              value={t(lang, 'removeLbl')}
+              tone={colors.danger}
+              onPress={() => app.removeQuote(i)}
+            />
+          ))}
+        </>
+      ) : null}
+
+      {tab === 'updates' ? (
+        <>
+          <SectionMark>{t(lang, 'updatesTitle')}</SectionMark>
+          <Note>
+            {up.state === 'checking' ? t(lang, 'checking')
+              : up.state === 'uptodate' ? t(lang, 'upToDate')
+              : up.state === 'error' ? t(lang, up.reason === 'checksum' || up.reason === 'size' ? 'badFile' : up.reason === 'noChecksum' ? 'noChecksum' : 'updateErr')
+              : up.state === 'verifying' ? t(lang, 'verifying')
+              : up.state === 'downloading' ? `${t(lang, 'downloading')} ${Math.round(up.progress * 100)}%`
+              : up.state === 'installing' ? t(lang, 'opening')
+              : up.state === 'needPermission' ? t(lang, 'needPermMsg')
+              : up.state === 'available' && up.info ? `${t(lang, 'newVersion')} ${up.info.versionName}${up.info.notes ? ' \u00b7 ' + up.info.notes : ''}`
+              : ' '}
+          </Note>
+          <Action label={t(lang, 'openUpdatesLbl')} onPress={() => setShowUpdates(true)} icon="download" strong={up.state === 'available' || up.state === 'otaAvailable'} />
+
+          <SectionMark>{t(lang, 'checkLbl')}</SectionMark>
+          <NativeCheck />
+        </>
+      ) : null}
+
+      {tab === 'about' ? (
+        <>
+          <SectionMark>{t(lang, 'settingsTabAbout')}</SectionMark>
+          <Entry label={t(lang, 'versionLbl')} value={VERSION_NAME} />
+          <Entry label={t(lang, 'appName')} value={t(lang, 'cardTagline')} last />
+          <Note>{t(lang, 'aboutBody')}</Note>
+          <Note>{t(lang, 'privacyNote')}</Note>
+        </>
+      ) : null}
+
+      {msg ? <Note>{msg}</Note> : null}
       <UpdateScreen visible={showUpdates} onClose={() => setShowUpdates(false)} />
       <View style={{ height: space.xxl }} />
-    </ScrollView>
+    </Page>
   );
 }
 
+const shapeKey = (sh: Shape) =>
+  ({ band: 'shapeBand', ring: 'shapeRing', arc: 'shapeArc', tally: 'shapeTally', figure: 'shapeFigure' } as const)[sh];
+
+const PALETTE_KEYS: Record<PaletteName, StringKey> = {
+  current: 'paletteCurrent',
+  ink: 'paletteInk',
+  cool: 'paletteCool',
+  warm: 'paletteWarm',
+  custom: 'paletteCustom',
+};
+
+/** Four short periods, only for the tiles: a preview must never depend on his real data. */
+const PREVIEW_PERIODS = [
+  { kind: 'stay' as const, start: '2026-01-01', end: '2026-01-15' },
+  { kind: 'leave' as const, start: '2026-01-16', end: '2026-01-30' },
+  { kind: 'stay' as const, start: '2026-01-31', end: '2026-02-14' },
+  { kind: 'leave' as const, start: '2026-02-15', end: '2026-03-01' },
+];
+
 const makeStyles = () =>
   StyleSheet.create({
-  body: { padding: space.lg, paddingBottom: 100 },
-  title: { color: colors.text, fontSize: font.title, lineHeight: leading.title, fontWeight: '700', marginBottom: space.md },
-  hint: { color: colors.muted, fontSize: font.small, lineHeight: leading.small },
-  ver: { color: colors.muted, fontSize: font.small, lineHeight: leading.small },
-  chipLbl: { color: colors.text, fontSize: font.body, lineHeight: leading.body, fontWeight: '700' },
-  msg: { color: colors.muted, fontSize: font.small, lineHeight: leading.small, marginTop: space.sm },
-  nudge: { color: colors.stay, fontSize: font.small, lineHeight: leading.small, marginTop: space.xs },
-  back: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginBottom: space.sm, minHeight: geo.touch },
-  backText: { color: colors.leave, fontSize: font.body, lineHeight: leading.body, fontWeight: '700' },
-  advRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingHorizontal: space.lg,
-    minHeight: geo.touch,
-    marginTop: space.xs,
-  },
-  advText: { color: colors.textDim, fontSize: font.body, lineHeight: leading.body, fontWeight: '600' },
-  swatch: { width: 34, height: 34, borderRadius: radius.pill, borderColor: colors.borderHi, borderWidth: 1 },
-});
+    title: { color: colors.text, fontSize: font.title, lineHeight: leading.title, fontWeight: '700', letterSpacing: -0.4 },
+    tabBar: { marginTop: space.sm, marginHorizontal: -geo.gutter, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+    tabBarInner: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: geo.gutter, gap: space.sm, alignItems: 'flex-end' },
+    tab: { flexBasis: '31%', paddingTop: space.xs, alignItems: 'center' },
+    tabText: { color: colors.muted, fontSize: font.label, lineHeight: leading.label, fontWeight: '600', paddingBottom: space.sm },
+    tabTextOn: { color: colors.text, fontWeight: '800' },
+    tabRule: { height: 2, alignSelf: 'stretch', backgroundColor: 'transparent', borderRadius: 1 },
+    back: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 36 },
+    backText: { color: colors.textDim, fontSize: font.body, lineHeight: leading.body, fontWeight: '700' },
+    pad: { marginTop: space.sm },
+    row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, minHeight: 48, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+    rowLabel: { color: colors.textDim, fontSize: font.body, lineHeight: leading.body, flex: 1 },
+    rowCtl: { flexDirection: 'row' },
+    lineAdd: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm },
+    input: { flex: 1, backgroundColor: 'transparent', color: colors.text, fontSize: font.body, lineHeight: leading.body, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderHi, paddingVertical: space.sm, minHeight: 40 },
+    addBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt, borderRadius: radius.sm },
+    swatchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+    swatchWrap: { padding: 3, borderRadius: radius.sm, borderWidth: 1.5, borderColor: 'transparent' },
+    swatch: { width: 30, height: 30, borderRadius: radius.xs, alignItems: 'center', justifyContent: 'center' },
+    swatchLbl: { color: colors.muted, fontSize: font.small, lineHeight: leading.small },
+    shapeRow: { flexDirection: 'row', gap: space.sm, marginTop: space.sm },
+    shapeTile: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: space.sm, paddingHorizontal: 2, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border },
+    shapePreview: { height: 40, justifyContent: 'center', width: '100%' },
+    shapeName: { color: colors.muted, fontSize: 10, lineHeight: 14, fontWeight: '700' },
+    palRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 46, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+    palName: { flex: 1, color: colors.textDim, fontSize: font.body, lineHeight: leading.body },
+    palDots: { flexDirection: 'row', gap: 5 },
+    palDot: { width: 12, height: 12, borderRadius: 3 },
+  });

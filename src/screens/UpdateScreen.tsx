@@ -46,6 +46,7 @@ export function UpdateScreen({ visible, onClose }: { visible: boolean; onClose()
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.backdrop} onPress={onClose} />
       <View style={s.sheet}>
+        <View style={s.grip} />
         <View style={s.head}>
           <Text style={[s.title, a]}>{t(lang, 'updatesTitle')}</Text>
           <Pressable onPress={onClose} style={s.close} accessibilityLabel={t(lang, 'cancel')}>
@@ -223,10 +224,11 @@ export function UpdateScreen({ visible, onClose }: { visible: boolean; onClose()
 const makeStyles = () =>
   StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: '#000000AA' },
-  sheet: { backgroundColor: colors.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, paddingBottom: 26, borderColor: colors.border, borderWidth: 1, maxHeight: '88%' },
+  sheet: { backgroundColor: colors.bg, borderTopColor: colors.borderHi, borderTopWidth: StyleSheet.hairlineWidth, padding: 18, paddingBottom: 26, maxHeight: '88%' },
+  grip: { alignSelf: 'center', width: 36, height: 3, borderRadius: 2, backgroundColor: colors.surfaceHi, marginBottom: 10 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  title: { color: colors.text, fontSize: font.title, fontWeight: '800' },
-  close: { width: 36, height: 36, borderRadius: radius.sm, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  title: { color: colors.text, fontSize: font.title, fontWeight: '700', letterSpacing: -0.4 },
+  close: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   meta: { flexDirection: 'row', gap: 18, marginBottom: 14 },
   metaItem: { gap: 4 },
   metaVal: { color: colors.text, fontSize: font.body, fontWeight: '700' },

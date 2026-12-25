@@ -27,42 +27,9 @@ export function useNum(): (v: number | string) => string {
   return (v) => num(v, numerals);
 }
 
-export function Card({ children, accent, style }: { children: ReactNode; accent?: string; style?: StyleProp<ViewStyle> }) {
+export function Card({ children, style }: { children: ReactNode; accent?: string; style?: StyleProp<ViewStyle> }) {
   const s = useStyles(makeStyles);
-  const d = active;
-  const shape: ViewStyle =
-    d.cardStyle === 'rule'
-      ? {
-          backgroundColor: 'transparent',
-          borderWidth: 0,
-          borderBottomWidth: d.borderWidth,
-          borderColor: colors.border,
-          borderRadius: 0,
-          shadowOpacity: 0,
-          elevation: 0,
-          paddingHorizontal: 0,
-          paddingVertical: space.md,
-        }
-      : d.cardStyle === 'outline'
-        ? {
-            backgroundColor: 'transparent',
-            borderWidth: d.borderWidth,
-            borderColor: colors.borderHi,
-            borderRadius: d.radiusCard,
-            shadowOpacity: 0,
-            elevation: 0,
-          }
-        : {
-            backgroundColor: colors.surface,
-            borderWidth: 0,
-            borderRadius: d.radiusCard,
-            shadowOpacity: d.shadow,
-          };
-  return (
-    <View style={[s.card, shape, accent && d.accentBar ? { borderStartColor: accent, borderStartWidth: d.accentBar } : null, style]}>
-      {children}
-    </View>
-  );
+  return <View style={[s.card, style]}>{children}</View>;
 }
 
 /** The small quiet line above a block of numbers. */
@@ -85,6 +52,22 @@ export function Value({ children, size = font.value, color = colors.text }: { ch
   return <Text style={[s.value, a, { fontSize: size, color }]}>{children}</Text>;
 }
 
+/**
+ * A signed number whose sign stays in front of the digits.
+ * In one string the bidi algorithm moves the sign after the digits in Arabic ("5+"), so the
+ * sign and the number are two pieces laid out in a row: the sign comes first, which in RTL is
+ * the right-hand side, exactly where it is read.
+ */
+export function Signed({ value, style, digits = String }: { value: number; style?: StyleProp<TextStyle>; digits?: (n: number) => string }) {
+  const sign = value < 0 ? '\u2212' : '+';
+  return (
+    <View style={{ flexDirection: 'row' }}>
+      <Text style={style}>{sign}</Text>
+      <Text style={style}>{digits(Math.abs(value))}</Text>
+    </View>
+  );
+}
+
 export function Chip({ label, onPress, tone, flex }: { label: ReactNode; onPress?: () => void; tone?: string; flex?: number }) {
   const s = useStyles(makeStyles);
   return (
@@ -92,9 +75,9 @@ export function Chip({ label, onPress, tone, flex }: { label: ReactNode; onPress
       onPress={onPress}
       style={({ pressed }) => [
         s.chip,
-        { borderRadius: active.radiusChip, minHeight: active.chipH },
+        { borderRadius: radius.sm, minHeight: geo.chipH },
         flex ? { flex } : null,
-        tone ? { borderColor: tone, backgroundColor: tone + '22' } : null,
+        tone ? { backgroundColor: 'transparent', borderBottomWidth: 1, borderBottomColor: tone } : null,
         pressed ? { opacity: 0.6 } : null,
       ]}
     >
@@ -107,17 +90,13 @@ export function Chip({ label, onPress, tone, flex }: { label: ReactNode; onPress
 export function Bar({ value, color, height = geo.barH, track = colors.surfaceAlt }: { value: number; color: string; height?: number; track?: string }) {
   const v = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
   return (
-    <View style={{ height, borderRadius: height / 2, backgroundColor: track, overflow: 'hidden' }}>
+    <View style={{ height, borderRadius: 1, backgroundColor: track, overflow: 'hidden' }}>
       <View
         style={{
           width: `${v > 0 ? Math.max(v * 100, 1.5) : 0}%`,
           height: '100%',
-          borderRadius: height / 2,
+          borderRadius: 1,
           backgroundColor: color,
-          shadowColor: color,
-          shadowOpacity: 0.7,
-          shadowRadius: 6,
-          shadowOffset: { width: 0, height: 0 },
         }}
       />
     </View>
@@ -166,27 +145,26 @@ export const common = StyleSheet.create({
 const makeStyles = () =>
   StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: 'transparent',
     borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: geo.cardRadius,
-    padding: geo.cardPad,
-    marginBottom: geo.cardGap,
-    shadowColor: '#000000',
-    shadowOpacity: 0.28,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 2,
+    borderWidth: 0,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderRadius: 0,
+    paddingHorizontal: 0,
+    paddingVertical: space.md,
+    marginBottom: 0,
+    shadowOpacity: 0,
+    elevation: 0,
   },
-  section: { color: colors.muted, fontSize: font.small, lineHeight: leading.small, fontWeight: '700' },
-  label: { color: colors.muted, fontSize: font.label, lineHeight: leading.label, marginBottom: space.xs },
+  section: { color: colors.muted, fontSize: font.tiny, lineHeight: leading.tiny, fontWeight: '700' },
+  label: { color: colors.muted, fontSize: font.small, lineHeight: leading.small, marginBottom: 2 },
   value: { fontWeight: '700' },
-  divider: { height: 1, backgroundColor: colors.border, marginVertical: space.md },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: space.md },
   chip: {
-    backgroundColor: colors.bg,
-    borderColor: colors.borderHi,
-    borderWidth: 1,
-    borderRadius: radius.md,
+    backgroundColor: colors.surfaceAlt,
+    borderColor: 'transparent',
+    borderWidth: 0,
+    borderRadius: radius.sm,
     minHeight: geo.chipH,
     paddingVertical: space.sm,
     paddingHorizontal: geo.chipPadH,
@@ -197,14 +175,12 @@ const makeStyles = () =>
   chipText: { color: colors.text, fontSize: font.body, lineHeight: leading.body, fontWeight: '700' },
   empty: { alignItems: 'center', paddingVertical: space.xxl, paddingHorizontal: space.lg },
   emptyMark: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.pill,
+    width: 48,
+    height: 48,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surfaceAlt,
-    borderWidth: 1,
-    borderColor: colors.border,
     marginBottom: space.md,
   },
   emptyTitle: { color: colors.text, fontSize: font.heading, lineHeight: leading.heading, fontWeight: '700' },

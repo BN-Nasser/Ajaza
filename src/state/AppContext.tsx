@@ -1,12 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
+import * as FS from 'expo-file-system/legacy';
+import * as Notifications from 'expo-notifications';
+import { exportBackup } from '../data/backup.ts';
 import { EMPTY_DATA, type AppData, type Lang, type LeaveType, type Numerals, type Pass, type Settings } from '../data/types.ts';
 import { store } from '../data/storage.ts';
-import { applySettings, endRunningAndStartNext, initialLog, renamePeriod, setPeriodRange } from '../data/model.ts';
+import { applySettings, endRunningAndStartNext, initialLog, renamePeriod, setPeriodNote, setPeriodRange } from '../data/model.ts';
 import { adjustPeriod } from '../engine/adjust.ts';
 import { addPeriod, adjustAt, resetAt, deleteLast, endPeriodOn, extendPrevious, currentIndex, settle, resolveEndEdit, resolveStartEdit, setPeriodKind, type EditNoteResult, type KindNote } from '../engine/history.ts';
 import type { Period } from '../engine/cycle.ts';
 import { buildPlan, type Plan } from '../engine/cycle.ts';
+import { nameLog } from '../engine/names.ts';
+import { seedNames } from '../data/seedNames.ts';
 import { computeStats, type Stats } from '../engine/stats.ts';
 import { todayISO } from '../format.ts';
 import { addDays, diffDays } from '../engine/dates.ts';
@@ -14,10 +19,12 @@ import { validateSettings } from '../data/validate.ts';
 import { useUpdater } from '../update/useUpdater.ts';
 import { planReminders } from '../notify/reminders.ts';
 import { syncReminders } from '../notify/schedule.ts';
+import { pushCountdown, pushWidget } from '../native/ajaza.ts';
+import { countdownPayload, widgetPayload } from '../native/widget.ts';
 import { t } from '../i18n/strings.ts';
 import { applyAppearance } from '../theme/colors.ts';
 import { applyScale } from '../theme/tokens.ts';
-import { DEFAULT_APPEARANCE, type Accent, type Appearance, type Mode, type Scale } from '../theme/appearance.ts';
+import { DEFAULT_APPEARANCE, withDefaults, type Accent, type Appearance, type Mode, type PaletteName, type Scale, type Shape } from '../theme/appearance.ts';
 
 export type Tab = 'home' | 'log' | 'calendar' | 'stats' | 'settings';
 
@@ -42,6 +49,7 @@ interface Ctx {
   setNumerals(n: Numerals): void;
   setNotify(on: boolean): void;
   setWeekly(on: boolean): void;
+  setCountdown(on: boolean): void;
   saveSettings(s: Settings): void;
   adjust(index: number, delta: number): boolean;
   endRunning(): void;
@@ -62,9 +70,16 @@ interface Ctx {
   setMode(mode: Mode): void;
   setAccent(accent: Accent): void;
   setScale(scale: Scale): void;
+  setShape(shape: Shape): void;
+  setPalette(palette: PaletteName): void;
   setCurrentEnd(day: string): EditNoteResult;
   extendPrev(days: number): boolean;
   renamePeriodAt(index: number, name: string): boolean;
+  /** A free-text note on one period. */
+  setPeriodNoteAt(index: number, note: string): boolean;
+  /** His own lines, shown with the built-in verses and sentences. */
+  addQuote(text: string): boolean;
+  removeQuote(index: number): boolean;
   setPeriodDates(index: number, start: string, end: string): boolean;
   setLeaveType(index: number, type: LeaveType): boolean;
   addPast(p: Period): boolean;
@@ -82,6 +97,10 @@ interface Ctx {
   undoAt: number;
   /** Record that a backup was just made. */
   touchBackup(): void;
+  /** The folder he picked for the weekly backup (SAF URI), or null. */
+  setBackupDir(uri: string | null): void;
+  /** Write a backup into that folder right now. */
+  backupNow(): Promise<boolean>;
   /** One app-level updater: the download keeps running when you switch screens. */
   updater: ReturnType<typeof useUpdater>;
 }
@@ -107,7 +126,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     store.load().then((d) => {
-      setRaw(d);
+      // His three known periods get their names once, by their start day, so the seed lands on the
+      // record already imported on his phone. A name he typed is left alone.
+      const seeded = seedNames(d.log, d.lang, d.numerals);
+      const next = seeded.changed ? { ...d, log: seeded.log } : d;
+      setRaw(next);
+      rawRef.current = next;
+      if (seeded.changed) void store.save(next);
       setReady(true);
     });
   }, []);
@@ -123,15 +148,40 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void syncReminders(reminders, raw.notify, t(raw.lang, 'notifyChannel'));
   }, [ready, raw, today]);
 
+  // The home screen widget and the pinned countdown are drawn natively, so they get
+  // the same numbers the app shows, pushed whenever the plan changes.
+  useEffect(() => {
+    if (!ready || !raw.settings) return;
+    const log = settle(raw.settings, raw.log, today);
+    const plan = buildPlan(raw.settings, log);
+    pushWidget(widgetPayload(plan, raw.settings, today, raw.lang, raw.numerals));
+    pushCountdown(raw.countdown && raw.notify ? countdownPayload(plan, raw.settings, today, raw.lang, raw.numerals) : null);
+  }, [ready, raw, today]);
+
+  /** One dated backup file into the folder he picked. Returns false instead of throwing. */
+  const writeBackup = useCallback(async (dir: string, snapshot: AppData, day: string): Promise<boolean> => {
+    try {
+      const saf = FS.StorageAccessFramework;
+      const uri = await saf.createFileAsync(dir, `ajaza-${day}.json`, 'application/json');
+      await FS.writeAsStringAsync(uri, exportBackup(snapshot));
+      return true;
+    } catch {
+      // A folder that was moved or a permission that was withdrawn leaves the date stale on purpose.
+      return false;
+    }
+  }, []);
+
   const commit = useCallback((next: AppData, undoable = true) => {
     if (undoable) {
       pastRef.current = [...pastRef.current.slice(-9), rawRef.current];
       setCanUndo(true);
       setUndoAt(Date.now());
     }
-    rawRef.current = next;
-    setRaw(next);
-    void store.save(next);
+    // Every period carries its name; naming happens on the way in, never while drawing.
+    const named: AppData = { ...next, log: nameLog(next.log, next.lang, next.numerals) };
+    rawRef.current = named;
+    setRaw(named);
+    void store.save(named);
   }, []);
 
   const undo = useCallback(() => {
@@ -143,9 +193,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void store.save(prev);
   }, []);
 
+  // A backup lands in his folder once a week, whenever the app is open past the seventh day.
+  useEffect(() => {
+    if (!ready || !raw.backupDir || !raw.settings) return;
+    const age = raw.backupAt ? diffDays(raw.backupAt, today) : null;
+    if (age !== null && age < 7) return;
+    void writeBackup(raw.backupDir, rawRef.current, today).then((ok) => {
+      if (ok) commit({ ...rawRef.current, backupAt: today }, false);
+    });
+  }, [ready, raw.backupDir, raw.backupAt, raw.settings, today, commit, writeBackup]);
+
+  // The countdown sits in the shade and is refreshed every time he opens the app.
+  useEffect(() => {
+    if (!ready || !raw.settings) return;
+    const id = 'ajaza-countdown';
+    void (async () => {
+      try {
+        if (!raw.notify) {
+          await Notifications.cancelScheduledNotificationAsync(id);
+          return;
+        }
+        const left = diffDays(today, raw.settings!.endDate);
+        await Notifications.scheduleNotificationAsync({
+          identifier: id,
+          content: { title: t(raw.lang, 'appName'), body: `${left} ${t(raw.lang, 'daysUnit')} · ${t(raw.lang, 'cardLeftLbl')}`, sticky: true, autoDismiss: false },
+          trigger: null,
+        });
+      } catch {
+        // Without the notification permission Android refuses; Settings -> متقدم reports it.
+      }
+    })();
+  }, [ready, raw.settings, raw.notify, raw.lang, today]);
+
   // The palette and the text scale are applied before anything renders, so every screen draws
   // with the choice that is saved.
-  const appearance: Appearance = raw.appearance ?? DEFAULT_APPEARANCE;
+  const appearance: Appearance = withDefaults(raw.appearance);
   applyAppearance(appearance);
   applyScale(appearance.scale);
 
@@ -179,6 +261,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setNumerals: (numerals) => commit({ ...data, numerals }, false),
       setNotify: (notify) => commit({ ...data, notify }, false),
       setWeekly: (weeklyPing) => commit({ ...data, weeklyPing }, false),
+      setCountdown: (countdown) => commit({ ...data, countdown }, false),
       saveSettings: (s) => commit({ ...data, settings: s, log: applySettings(data.settings, s, data.log) }),
       adjust: (index, delta) => {
         if (!data.settings) return false;
@@ -220,10 +303,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { ok: true as const, note: r.note };
       },
       appearance,
-      themeKey: `${appearance.mode}|${appearance.accent}|${appearance.scale}`,
+      themeKey: `${appearance.mode}|${appearance.accent}|${appearance.scale}|${appearance.palette}`,
       setMode: (mode) => commit({ ...data, appearance: { ...appearance, mode } }, false),
       setAccent: (accent) => commit({ ...data, appearance: { ...appearance, accent } }, false),
       setScale: (scale) => commit({ ...data, appearance: { ...appearance, scale } }, false),
+      setShape: (shape) => commit({ ...data, appearance: { ...appearance, shape } }, false),
+      setPalette: (palette) => commit({ ...data, appearance: { ...appearance, palette } }, false),
       switchKind: (index, kind) => {
         if (!data.settings) return null;
         const r = setPeriodKind(data.settings, data.log, index, kind);
@@ -239,6 +324,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       },
       removeLast: () => apply(deleteLast(data.log)),
       renamePeriodAt: (index, name) => apply(renamePeriod(data.log, index, name)),
+      setPeriodNoteAt: (index, note) => apply(setPeriodNote(data.log, index, note)),
+      addQuote: (text) => {
+        const line = text.trim().slice(0, 200);
+        if (!line) return false;
+        commit({ ...data, userQuotes: [...(data.userQuotes ?? []), line].slice(0, 200) });
+        return true;
+      },
+      removeQuote: (index) => {
+        const list = data.userQuotes ?? [];
+        if (index < 0 || index >= list.length) return false;
+        commit({ ...data, userQuotes: list.filter((_, i) => i !== index) });
+        return true;
+      },
       setLeaveType: (index, leaveType) => {
         const p = data.log[index];
         if (!p || p.kind !== 'leave') return false;
@@ -273,6 +371,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       canUndo,
       undoAt,
       touchBackup: () => commit({ ...data, backupAt: todayISO() }, false),
+      setBackupDir: (uri) => commit({ ...data, ...(uri ? { backupDir: uri } : { backupDir: undefined }) }, false),
+      backupNow: async () => {
+        const dir = data.backupDir;
+        if (!dir) return false;
+        const day = todayISO();
+        const ok = await writeBackup(dir, data, day);
+        if (ok) commit({ ...rawRef.current, backupAt: day }, false);
+        return ok;
+      },
       updater,
     };
   }, [raw, today, ready, commit, undo, canUndo, undoAt, updater, tab, dismissed]);

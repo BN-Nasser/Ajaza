@@ -1,48 +1,73 @@
-import { palettes } from './palettes.ts';
+import { darken, page, series, type PaletteName, type Series } from './palettes.ts';
+
+export type { PaletteName };
 
 export type Mode = 'dark' | 'light';
-export type Accent = 'amber' | 'teal' | 'brass' | 'blue';
+export type Accent = 'paper' | 'amber' | 'teal' | 'blue';
 export type Scale = 's' | 'm' | 'l';
+/** How the service is drawn: the record band, a ring, a bare figure, an arc, or a tally. */
+export type Shape = 'band' | 'ring' | 'figure' | 'arc' | 'tally';
 
 export interface Appearance {
   mode: Mode;
   accent: Accent;
   scale: Scale;
+  shape: Shape;
+  palette: PaletteName;
 }
 
-export const DEFAULT_APPEARANCE: Appearance = { mode: 'dark', accent: 'amber', scale: 'm' };
+export const DEFAULT_APPEARANCE: Appearance = { mode: 'dark', accent: 'paper', scale: 'm', shape: 'band', palette: 'current' };
 
-/** Accent choices: the colour of a stay, and the colour that marks a leave. */
-export const ACCENTS: Record<Accent, { stay: string; leave: string; onAccent: string }> = {
-  amber: { stay: '#F0A63C', leave: '#58C8B0', onAccent: '#0B0C0D' },
-  teal: { stay: '#58C8B0', leave: '#8FB3F0', onAccent: '#0B0C0D' },
-  brass: { stay: '#C8A15A', leave: '#8E9E86', onAccent: '#0B0C0D' },
-  blue: { stay: '#7AA7E8', leave: '#E8A87A', onAccent: '#0B0C0D' },
+/** A stored appearance from an older build has no shape or palette; fill them rather than crash. */
+export function withDefaults(a: Partial<Appearance> | undefined): Appearance {
+  return { ...DEFAULT_APPEARANCE, ...(a ?? {}) };
+}
+
+export const ACCENTS: Record<Accent, { accent: string; onAccent: string }> = {
+  paper: { accent: '#F4F1E9', onAccent: '#0B0B0A' },
+  amber: { accent: '#E8A33D', onAccent: '#0B0B0A' },
+  teal: { accent: '#4FAFA0', onAccent: '#0B0B0A' },
+  blue: { accent: '#7FA6D8', onAccent: '#0B0B0A' },
 };
 
-/** The light side is its own set of greys, not an inverted dark one. */
-const light = {
-  bg: '#F1EFE9', surface: '#FFFFFF', surfaceAlt: '#E3DFD5', surfaceHi: '#D3CEC2',
-  border: '#CDC8BC', borderHi: '#ABA595', text: '#141618', textDim: '#343A3F', muted: '#5A6167',
-  ramadan: '#544B85', pass: '#2A557F', danger: '#9C1D1D',
-};
+/**
+ * The tunable palette: إقامة takes the accent he picked, and إجازة is chosen from the other
+ * hues so the two are never close, whichever swatch is live.
+ */
+export function customPair(accent: Accent): { stay: string; leave: string } {
+  const stay = ACCENTS[accent].accent;
+  const options: Record<Accent, string> = {
+    paper: '#4FBF9A',
+    amber: '#4FBF9A',
+    teal: '#E8A33D',
+    blue: '#4FBF9A',
+  };
+  return { stay, leave: options[accent] };
+}
+
+export function seriesFor(app: Appearance): Series {
+  if (app.palette === 'custom') {
+    const pair = customPair(app.accent);
+    return { ...series.current, stay: pair.stay, leave: pair.leave };
+  }
+  return series[app.palette] ?? series.current;
+}
 
 export function paletteFor(app: Appearance): Record<string, string> {
-  const accent = ACCENTS[app.accent];
-  if (app.mode === 'light') {
-    return {
-      ...light,
-      stay: accent.stay,
-      leave: accent.leave,
-      onAccent: '#FFFFFF',
-      danger: light.danger,
-    };
-  }
+  const accent = ACCENTS[app.accent] ?? ACCENTS.paper;
+  const s = seriesFor(app);
+  const ground = app.mode === 'light' ? page.light : page.dark;
+  const k = app.mode === 'light' ? 0.62 : 1;
+  const tint = (hex: string) => (k === 1 ? hex : darken(hex, k));
   return {
-    ...palettes.board,
-    stay: accent.stay,
-    leave: accent.leave,
-    onAccent: accent.onAccent,
+    ...ground,
+    stay: tint(s.stay),
+    leave: tint(s.leave),
+    ramadan: tint(s.ramadan),
+    pass: tint(s.pass),
+    accent: app.accent === 'paper' ? ground.text : accent.accent,
+    onAccent: app.mode === 'light' ? '#FBF8F0' : accent.onAccent,
+    danger: app.mode === 'light' ? '#9C1D1D' : '#E2604F',
   };
 }
 

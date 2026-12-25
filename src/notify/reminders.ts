@@ -26,7 +26,16 @@ export function planReminders(data: AppData, plan: Plan, today: ISODate, lang: L
   };
 
   plan.periods.forEach((p, i) => {
-    if (p.kind !== 'leave') return;
+    if (p.kind === 'stay') {
+      // He loses track of the day a leave ends and the unit takes him back, so the stay that
+      // follows a leave reminds him twice: two days before, and on the morning itself.
+      if (i === 0) return;
+      const prev = plan.periods[i - 1];
+      if (!prev || prev.kind !== 'leave') return;
+      push(`s${i}2`, addDays(p.start, -2), t(lang, 'notifyStayIn2Title'), `${t(lang, 'notifyStayStarts')} ${formatDate(p.start, lang, false)}`);
+      push(`s${i}d`, p.start, t(lang, 'notifyStayStartTitle'), `${t(lang, 'stay')} · ${formatDate(p.start, lang, false)}`);
+      return;
+    }
     const last = p.end!;
     const back = formatDate(addDays(last, 1), lang);
     push(`l${i}s`, p.start, t(lang, 'notifyLeaveStartTitle'), `${t(lang, 'leave')} · ${formatDate(p.start, lang, false)} ${t(lang, 'toLbl')} ${formatDate(last, lang, false)}`);

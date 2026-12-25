@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { monthGrid, dayState } from './grid.ts';
+import { monthGrid, dayState, shiftMonth } from './grid.ts';
 
 test('December 2026 starts on Tuesday: Saturday-first grid has 3 empty cells before the 1st', () => {
   const g = monthGrid(2026, 12);
@@ -38,4 +38,11 @@ test('calendar keeps each logged leave kind on its days without changing project
     assert.equal(state?.leaveType ?? 'normal', 'leaveType' in period ? period.leaveType : 'normal');
     assert.equal(state?.projected, !('leaveType' in period));
   }
+});
+
+test('shiftMonth walks forwards and backwards across a year boundary', () => {
+  assert.deepEqual(shiftMonth({ y: 2026, m: 12 }, 1), { y: 2027, m: 1 });
+  assert.deepEqual(shiftMonth({ y: 2026, m: 1 }, -1), { y: 2025, m: 12 });
+  assert.deepEqual(shiftMonth({ y: 2026, m: 6 }, -18), { y: 2024, m: 12 });
+  assert.deepEqual(shiftMonth({ y: 2026, m: 6 }, 12), { y: 2027, m: 6 });
 });

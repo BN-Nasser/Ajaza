@@ -33,6 +33,19 @@ export function applySettings(prev: Settings | null, next: Settings, log: Period
   return log;
 }
 
+/** Attach a free-text note to one period (empty clears it). */
+export function setPeriodNote(log: Period[], index: number, note: string): Period[] | null {
+  if (index < 0 || index >= log.length) return null;
+  const trimmed = note.trim().slice(0, 300);
+  return log.map((q, i) => {
+    if (i !== index) return { ...q };
+    const next: Period = { ...q };
+    if (trimmed) next.note = trimmed;
+    else delete next.note;
+    return next;
+  });
+}
+
 /** Give a logged period a custom name (empty clears it). */
 export function renamePeriod(log: Period[], index: number, name: string): Period[] | null {
   if (index < 0 || index >= log.length) return null;
@@ -40,8 +53,13 @@ export function renamePeriod(log: Period[], index: number, name: string): Period
   return log.map((q, i) => {
     if (i !== index) return { ...q };
     const next: Period = { ...q };
-    if (trimmed) next.name = trimmed;
-    else delete next.name;
+    if (trimmed) {
+      next.name = trimmed;
+      next.nameFixed = true;
+    } else {
+      delete next.name;
+      delete next.nameFixed;
+    }
     return next;
   });
 }

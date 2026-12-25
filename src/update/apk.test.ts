@@ -4,7 +4,7 @@ import { applyUpdate, type UpdatePlatform } from './apk.ts';
 import { sha256Hex } from './sha256.ts';
 
 const bytes = new Uint8Array([1, 2, 3, 4, 5]);
-const info = { versionCode: 2, versionName: '0.2.0', apkUrl: 'https://github.com/BN-Nasser/Ajaza-releases/releases/download/v0.2.0/a.apk', sha256: sha256Hex(bytes), size: 5 };
+const info = { versionCode: 2, versionName: '0.2.0', apkUrl: 'https://github.com/BN-Nasser/Ajaza/releases/download/v0.2.0/a.apk', sha256: sha256Hex(bytes), size: 5 };
 const mk = (b = bytes, log: string[] = []): UpdatePlatform => ({
   download: async (_u, _n, p) => { p(0.5); p(1); log.push('dl'); return 'file:///c/a.apk'; },
   readBytes: async () => b,

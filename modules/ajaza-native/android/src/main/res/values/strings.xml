@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="ajaza_widget_name">أجازة</string>
+  <string name="ajaza_widget_desc">الأيام المتبقية في مدتك الحالية</string>
+</resources>

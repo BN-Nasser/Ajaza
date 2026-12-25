@@ -20,10 +20,16 @@ export interface AppData {
   notify: boolean;
   /** The optional weekly "days left" ping. Off unless the user asks for it. */
   weeklyPing: boolean;
+  /** A pinned notification counting down to the last day of the current period. */
+  countdown: boolean;
   /** Day of the last backup the user made, for the nudge. */
   backupAt?: ISODate;
   /** How the app is drawn: mode, accent and text size. */
   appearance: Appearance;
+  /** Lines he wrote himself, shown alongside the built-in verses and sentences. */
+  userQuotes?: string[];
+  /** The folder he picked for the weekly backup, as a SAF URI. */
+  backupDir?: string;
 }
 
 export const EMPTY_DATA: AppData = {
@@ -35,6 +41,7 @@ export const EMPTY_DATA: AppData = {
   numerals: 'latin',
   notify: true,
   weeklyPing: false,
+  countdown: true,
   appearance: DEFAULT_APPEARANCE,
 };
 

@@ -7,19 +7,20 @@ import { scaleFor, type Scale } from './appearance.ts';
  */
 
 const BASE_FONT = {
-  display: 46,
-  title: 22,
+  display: 54,
+  number: 34,
+  title: 21,
   heading: 17,
   value: 16,
   body: 14,
   label: 13,
   small: 12,
   tiny: 11,
-  number: 28,
 };
 
 const BASE_LEADING = {
-  display: 54,
+  display: 62,
+  number: 40,
   title: 30,
   heading: 26,
   value: 24,
@@ -27,7 +28,6 @@ const BASE_LEADING = {
   label: 20,
   small: 18,
   tiny: 16,
-  number: 34,
 };
 
 export type FontName = keyof typeof BASE_FONT;
@@ -44,23 +44,23 @@ export function applyScale(scale: Scale): void {
   }
 }
 
-/** Spacing scale: 4 to 24, then 32. */
+/** Spacing scale: 4 to 32. Every gap on every screen is one of these. */
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;
 
-/** Corner radii. Nothing rounder than a card except pills. */
-export const radius = { xs: 8, sm: 10, md: 14, lg: 18, xl: 22, pill: 999 } as const;
+/** Corner radii. The record is cut paper, so almost nothing is round. */
+export const radius = { xs: 3, sm: 4, md: 6, lg: 8, xl: 10, pill: 999 } as const;
 
-/** Shared geometry so every card, chip and button is the same object. */
+/** Shared geometry: the page gutter, the height of a ruled entry, the thickness of a mark. */
 export const geo = {
-  cardPad: space.lg,
-  cardGap: space.md,
-  cardRadius: radius.xl,
-  chipH: 36,
-  chipPadH: space.md,
+  gutter: 20,
+  entry: 52,
+  chipH: 34,
+  chipPadH: 12,
   barH: 10,
-  icon: 20,
-  iconStroke: 1.8,
+  icon: 18,
+  iconStroke: 1.7,
   touch: 44,
+  mark: 7,
 } as const;
 
 /** Motion: one speed per kind of change, so nothing feels ad hoc. */

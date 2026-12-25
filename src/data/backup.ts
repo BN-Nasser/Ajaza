@@ -29,9 +29,19 @@ export function parseBackup(text: string): ParseResult {
   const numerals = r.numerals === 'arabic' ? 'arabic' : 'latin';
   const notify = r.notify === false ? false : true;
   const weeklyPing = r.weeklyPing === true;
+  // Files written before the countdown existed get it on, which is what he asked for.
+  const countdown = r.countdown === false ? false : true;
   const backupAt = typeof r.backupAt === 'string' && isISODate(r.backupAt) ? r.backupAt : undefined;
   const appearance = (r.appearance && typeof r.appearance === 'object' ? r.appearance : EMPTY_DATA.appearance) as AppData['appearance'];
-  const data: AppData = { ...EMPTY_DATA, lang, settings, log, passes, numerals, notify, weeklyPing, appearance };
+  const userQuotes = Array.isArray(r.userQuotes)
+    ? (r.userQuotes as unknown[])
+        .filter((q): q is string => typeof q === 'string' && q.trim().length > 0)
+        .map((q) => q.trim().slice(0, 200))
+        .slice(0, 200)
+    : [];
+  const data: AppData = { ...EMPTY_DATA, lang, settings, log, passes, numerals, notify, weeklyPing, countdown, appearance };
+  if (userQuotes.length) data.userQuotes = userQuotes;
+  if (typeof r.backupDir === 'string' && r.backupDir.startsWith('content://')) data.backupDir = r.backupDir;
   if (backupAt) data.backupAt = backupAt;
   return { ok: true, data };
 }

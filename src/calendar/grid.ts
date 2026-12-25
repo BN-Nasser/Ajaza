@@ -16,6 +16,12 @@ export function monthGrid(year: number, month: number): (ISODate | null)[][] {
   return weeks;
 }
 
+/** The month `d` months away from `ym`, so the sheet's arrows never drift over a year. */
+export function shiftMonth(ym: { y: number; m: number }, d: number): { y: number; m: number } {
+  const total = ym.y * 12 + (ym.m - 1) + d;
+  return { y: Math.floor(total / 12), m: (total % 12) + 1 };
+}
+
 export interface DayState {
   kind: 'stay' | 'leave';
   /** True when the day comes from the projection rather than the log. */

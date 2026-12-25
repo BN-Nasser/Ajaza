@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors } from '../theme/colors.ts';
-import { font, radius } from '../theme/tokens.ts';
+import { font, leading, radius, space } from '../theme/tokens.ts';
 import { useApp } from '../state/AppContext.tsx';
-import { Card, Chip, Label, useAlign, useNum, EmptyState, useStyles } from '../ui/common.tsx';
-import { Icon, type IconName } from '../ui/Icon.tsx';
-import { t, type StringKey } from '../i18n/strings.ts';
-import { todayISO, formatDate } from '../format.ts';
+import { useAlign, useNum, useStyles } from '../ui/common.tsx';
+import { Action, Entry, Mark, Note, Page, Rule, SectionMark, tabular } from '../ui/system.tsx';
+import { Icon } from '../ui/Icon.tsx';
+import { t } from '../i18n/strings.ts';
+import { todayISO, formatDate, formatDateFull } from '../format.ts';
 import { monthGrid, dayState } from '../calendar/grid.ts';
 import { eventsOn, isFriday } from '../calendar/holidays.ts';
 import { isRamadanDay } from '../calendar/ramadan.ts';
@@ -14,28 +15,21 @@ import { toHijri, HIJRI_MONTHS_AR, HIJRI_MONTHS_EN } from '../calendar/hijri.ts'
 import { GREG_MONTHS, WEEKDAYS, holidayName } from '../calendar/names.ts';
 import { nextEntryDefaults } from '../engine/history.ts';
 import { DateField } from '../ui/DateField.tsx';
-
-const marks = {
-  ramadan: { icon: 'crescent', color: '#6635AA', label: 'ramadanRange' },
-  normal: { icon: 'leaveBag', color: '#096B5D', label: 'normalLeave' },
-  sick: { icon: 'medicalCross', color: '#A12C51', label: 'sickLeave' },
-  casual: { icon: 'bolt', color: '#8A4812', label: 'casualLeave' },
-  pass: { icon: 'ticket', color: '#1E53A2', label: 'passBadge' },
-} as const satisfies Record<string, { icon: IconName; color: string; label: StringKey }>;
-type Mark = keyof typeof marks;
-const legendMarks: Mark[] = ['normal', 'sick', 'casual', 'pass', 'ramadan'];
+import { editNoteLine } from '../i18n/editNote.ts';
 
 export function CalendarScreen() {
   const s = useStyles(makeStyles);
-  const { lang, plan, data, addPast, removePass } = useApp();
+  const { lang, plan, data, current, setCurrentStart, addPast, removePass } = useApp();
   const a = useAlign();
   const n = useNum();
-  const arDigits = (v: number | string, _ar?: boolean) => n(v);
+  const digits = (v: number | string) => n(v);
   const ar = lang === 'ar';
   const today = todayISO();
   const [ym, setYm] = useState(() => ({ y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) }));
   const [sel, setSel] = useState(today);
   const [picker, setPicker] = useState(false);
+  const [startNote, setStartNote] = useState<string | null>(null);
+  const [startAsk, setStartAsk] = useState<{ kind: string; start: string; end?: string } | null>(null);
   const [passSheet, setPassSheet] = useState(false);
   const weeks = useMemo(() => monthGrid(ym.y, ym.m), [ym]);
 
@@ -55,154 +49,191 @@ export function CalendarScreen() {
   const h1 = toHijri(first);
   const h2 = toHijri(last);
   const hm = ar ? HIJRI_MONTHS_AR : HIJRI_MONTHS_EN;
-  const hijriSpan = h1.month === h2.month ? `${hm[h1.month - 1]} ${arDigits(h1.year)}` : `${hm[h1.month - 1]} - ${hm[h2.month - 1]} ${arDigits(h2.year)}`;
+  const hijriSpan = h1.month === h2.month ? `${hm[h1.month - 1]} ${digits(h1.year)}` : `${hm[h1.month - 1]} - ${hm[h2.month - 1]} ${digits(h2.year)}`;
 
   const st = plan ? dayState(plan.periods, plan.projectedFrom, sel) : null;
+  // The period the chosen day falls in, so the sheet names it the way he named it.
+  const selPeriod = plan ? plan.periods.find((p) => sel >= p.start && sel <= (p.end ?? sel)) ?? null : null;
+  const selName = selPeriod?.name ?? null;
   const ev = eventsOn(sel);
   const hs = toHijri(sel);
   const ram = isRamadanDay(sel);
   const dayPasses = data.passes.filter((p) => sel >= p.start && sel <= p.end);
   const passIndex = data.passes.findIndex((p) => sel >= p.start && sel <= p.end);
   const nextEntry = data.settings ? nextEntryDefaults(data.settings, data.log) : null;
+
+  const applyStart = (opts?: { confirmDelete?: boolean }) => {
+    const r = setCurrentStart(sel, opts);
+    if (r.ok) {
+      setStartAsk(null);
+      setStartNote(editNoteLine(r.note, lang, digits, (d) => formatDateFull(d, lang, false)));
+      return;
+    }
+    if (r.reason === 'confirm') setStartAsk(r.deletes.period);
+    else {
+      setStartAsk(null);
+      setStartNote(t(lang, 'editNoRange'));
+    }
+  };
+  const makeStart = () => applyStart();
   const canLogHere = nextEntry !== null && nextEntry.start === sel;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-      {data.log.length === 0 ? (
-        <EmptyState icon="calendar" title={t(lang, 'emptyCalTitle')} body={t(lang, 'emptyCalBody')} />
-      ) : null}
+    <Page>
+      {/* The month is the page title, with its Hijri span under it. */}
       <View style={s.head}>
-        <Pressable onPress={() => move(-1)} style={s.arrow} hitSlop={8}>
-          <Icon name={ar ? 'chevRight' : 'chevLeft'} color={colors.text} />
+        <Pressable onPress={() => move(-1)} style={s.arrow} hitSlop={8} accessibilityLabel={t(lang, 'prevMonthLbl')}>
+          <Icon name={ar ? 'chevRight' : 'chevLeft'} color={colors.textDim} size={18} />
         </Pressable>
         <Pressable onPress={() => setPicker(true)} style={{ alignItems: 'center' }} hitSlop={6}>
-          <Text style={s.month}>
-            {GREG_MONTHS[lang][ym.m - 1]} {arDigits(ym.y)}
+          <Text style={[s.month, tabular]}>
+            {GREG_MONTHS[lang][ym.m - 1]} {digits(ym.y)}
           </Text>
           <Text style={s.hijri}>{hijriSpan}</Text>
         </Pressable>
-        <Pressable onPress={() => move(1)} style={s.arrow} hitSlop={8}>
-          <Icon name={ar ? 'chevLeft' : 'chevRight'} color={colors.text} />
+        <Pressable onPress={() => move(1)} style={s.arrow} hitSlop={8} accessibilityLabel={t(lang, 'nextMonthLbl')}>
+          <Icon name={ar ? 'chevLeft' : 'chevRight'} color={colors.textDim} size={18} />
         </Pressable>
       </View>
 
-      <View style={s.quick}>
-        <Chip label={t(lang, 'todayBtn')} onPress={goToday} />
-        <Chip label={t(lang, 'jumpMonth')} onPress={() => setPicker(true)} />
-      </View>
-
-      <View style={s.row}>
+      <View style={s.wdRow}>
         {WEEKDAYS[lang].map((w, i) => (
           <Text key={i} style={[s.wd, i === 6 ? { color: colors.stay } : null]}>{w}</Text>
         ))}
       </View>
+      <Rule />
+
       {weeks.map((w, wi) => (
         <View key={wi} style={s.row}>
           {w.map((d, di) => {
             if (!d) return <View key={di} style={s.cell} />;
             const ds = plan ? dayState(plan.periods, plan.projectedFrom, d) : null;
             const tone = ds ? (ds.kind === 'stay' ? colors.stay : colors.leave) : null;
-            const evs = eventsOn(d);
-            const hd = toHijri(d);
             const isSel = d === sel;
+            const isToday = d === today;
             const ramadan = isRamadanDay(d);
-            const leave = ds?.kind === 'leave' ? ds.leaveType ?? 'normal' : null;
             const pass = data.passes.some((p) => d >= p.start && d <= p.end);
+            const holiday = eventsOn(d).some((e) => e.holiday);
+            const hd = toHijri(d);
             return (
               <Pressable
                 key={d}
                 style={s.cell}
-                onPress={() => setSel(d)}
+                onPress={() => {
+                  setSel(d);
+                  setStartNote(null);
+                  setStartAsk(null);
+                }}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSel }}
-                accessibilityLabel={[formatDate(d, lang), ds && t(lang, ds.kind), leave && t(lang, marks[leave].label), pass && t(lang, marks.pass.label), ramadan && `${t(lang, 'ramadanRange')} ${arDigits(hd.day)}`].filter(Boolean).join(', ')}
+                testID={'cal-' + d}
+                accessibilityLabel={[formatDate(d, lang), ds && t(lang, ds.kind), pass && t(lang, 'passTitle'), ramadan && t(lang, 'ramadanRange')]
+                  .filter(Boolean)
+                  .join(', ')}
               >
-                <View
-                  style={[
-                    s.inner,
-                    tone
-                      ? {
-                          backgroundColor: tone + (ds!.projected ? '1F' : '40'),
-                          borderColor: tone + (ds!.projected ? '55' : 'AA'),
-                          borderStyle: ds!.kind === 'leave' ? 'dashed' : 'solid',
-                        }
-                      : null,
-                    d === today ? { borderColor: colors.text, borderWidth: 2 } : null,
-                    isSel ? { borderColor: colors.text } : null,
-                  ]}
-                >
-                  <Text style={[s.num, isFriday(d) ? { color: colors.stay } : null]}>{arDigits(Number(d.slice(8)))}</Text>
-                  <Text style={s.hnum}>{arDigits(hd.day)}</Text>
-                  {evs.some((e) => e.holiday) ? <View style={s.dot} /> : null}
-                  {pass ? <View pointerEvents="none" style={s.passCorner}><CalendarMark mark="pass" /></View> : null}
-                  {leave ? <View pointerEvents="none" style={s.leaveCorner}><CalendarMark mark={leave} /></View> : null}
-                  {ramadan ? <View pointerEvents="none" style={s.moonCorner}><CalendarMark mark="ramadan" /></View> : null}
+                <View style={[s.numBox, isSel ? { backgroundColor: colors.accent } : null]}>
+                  <Text
+                    style={[
+                      s.num,
+                      tabular,
+                      isFriday(d) && !isSel ? { color: colors.stay } : null,
+                      isSel ? { color: colors.onAccent, fontWeight: '800' } : null,
+                    ]}
+                  >
+                    {digits(Number(d.slice(8)))}
+                  </Text>
                 </View>
+                <View style={[s.bar, tone ? { backgroundColor: ds!.projected ? tone + '55' : tone } : null]} />
+                <Text style={[s.hnum, tabular]}>{digits(hd.day)}</Text>
+                <View style={s.dots}>
+                  {pass ? <View style={[s.dot, { backgroundColor: colors.pass }]} /> : null}
+                  {ramadan ? <View style={[s.dot, { backgroundColor: colors.ramadan }]} /> : null}
+                  {holiday && !ramadan ? <View style={[s.dot, { backgroundColor: colors.textDim }]} /> : null}
+                </View>
+                {isToday && !isSel ? <View style={s.todayRule} /> : null}
               </Pressable>
             );
           })}
         </View>
       ))}
 
+      {/* The key, one line, quiet. */}
       <View style={s.legend}>
-        <Legend color={colors.stay} text={t(lang, 'stay')} />
-        <Legend color={colors.leave} text={t(lang, 'leave')} dashed />
-        {legendMarks.map((mark) => (
-          <View key={mark} style={s.legendItem}>
-            <CalendarMark mark={mark} />
-            <Text style={s.legendText}>{t(lang, marks[mark].label)}</Text>
-          </View>
-        ))}
+        <View style={s.legendItem}>
+          <Mark tone={colors.stay} size={6} />
+          <Text style={s.legendText}>{t(lang, 'stay')}</Text>
+        </View>
+        <View style={s.legendItem}>
+          <Mark tone={colors.leave} size={6} />
+          <Text style={s.legendText}>{t(lang, 'leave')}</Text>
+        </View>
+        <View style={s.legendItem}>
+          <View style={[s.dot, { backgroundColor: colors.pass }]} />
+          <Text style={s.legendText}>{t(lang, 'passTitle')}</Text>
+        </View>
+        <View style={s.legendItem}>
+          <View style={[s.dot, { backgroundColor: colors.ramadan }]} />
+          <Text style={s.legendText}>{t(lang, 'ramadanRange')}</Text>
+        </View>
+        <View style={s.legendItem}>
+          <View style={[s.dot, { backgroundColor: colors.textDim }]} />
+          <Text style={s.legendText}>{t(lang, 'holidaysLbl')}</Text>
+        </View>
       </View>
 
-      <Card accent={st ? (st.kind === 'stay' ? colors.stay : colors.leave) : colors.border} style={{ marginTop: 16 }}>
-        <Text style={[s.selDate, a]}>{formatDate(sel, lang)}</Text>
-        <Text style={[s.selHijri, a]}>
-          {arDigits(hs.day)} {hm[hs.month - 1]} {arDigits(hs.year)} ({t(lang, 'approx')})
-        </Text>
-        {st ? (
-          <Text style={[s.kind, a, { color: st.kind === 'stay' ? colors.stay : colors.leave }]}>
-            {t(lang, st.kind)} · {t(lang, 'dayOf')} {arDigits(st.dayNo)} · {t(lang, st.projected ? 'expected' : 'actual')}
-          </Text>
-        ) : null}
-        {ram ? (
-          <Text style={[s.ev, a, { color: colors.ramadan }]}>
-            {t(lang, 'ramadanRange')} · {t(lang, 'ramadanDayNo')} {arDigits(hs.day)}
-          </Text>
-        ) : null}
-        {dayPasses.map((p) => (
-          <View key={p.start} style={s.passRow}>
-            <Text style={[s.ev, a, { color: colors.pass, flex: 1 }]}>
-              {p.label ?? t(lang, 'passTitle')} · {formatDate(p.start, lang, false)} {t(lang, 'toLbl')} {formatDate(p.end, lang)}
-            </Text>
-            <Pressable onPress={() => removePass(passIndex)} hitSlop={8}>
-              <Text style={s.passDel}>{t(lang, 'deleteLbl')}</Text>
-            </Pressable>
-          </View>
-        ))}
-        {ev.length === 0 ? (
-          <Label>{t(lang, 'noEvents')}</Label>
-        ) : (
-          ev.map((e) => (
-            <Text key={e.id} style={[s.ev, a]}>
-              {holidayName(e.id, lang)} · {t(lang, e.basis === 'rule' ? 'fixedDate' : 'approx')}
-            </Text>
-          ))
-        )}
-        <View style={[s.quick, { marginTop: 10 }]}>
-          <Chip tone={colors.pass} label={t(lang, 'addPass')} onPress={() => setPassSheet(true)} />
-        </View>
-        {canLogHere && nextEntry ? (
-          <View style={{ marginTop: 10 }}>
-            <Chip
-              tone={nextEntry.kind === 'stay' ? colors.stay : colors.leave}
-              label={`${t(lang, 'addFromHere')} · ${t(lang, nextEntry.kind)}`}
-              onPress={() => addPast({ kind: nextEntry.kind, start: sel })}
-            />
-          </View>
-        ) : null}
-      </Card>
-      <Text style={[s.note, a]}>{t(lang, 'hijriNote')}</Text>
+      {/* The day he tapped, as a page of its own. */}
+      <SectionMark>{formatDate(sel, lang)}</SectionMark>
+      <Entry label={t(lang, 'hijriLbl')} value={`${digits(hs.day)} ${hm[hs.month - 1]} ${digits(hs.year)}`} sub={t(lang, 'approx')} />
+      {st ? (
+        <Entry
+          label={t(lang, 'kindLbl')}
+          value={`${selName ?? t(lang, st.kind)} \u00b7 ${t(lang, 'dayOf')} ${digits(st.dayNo)}`}
+          sub={st.projected ? t(lang, 'expected') : undefined}
+          tone={st.kind === 'stay' ? colors.stay : colors.leave}
+        />
+      ) : null}
+      {ram ? <Entry label={t(lang, 'ramadanRange')} value={`${t(lang, 'ramadanDayNo')} ${digits(hs.day)}`} tone={colors.ramadan} /> : null}
+      {dayPasses.map((p) => (
+        <Entry
+          key={p.start}
+          label={p.label ?? t(lang, 'passTitle')}
+          sub={`${formatDate(p.start, lang, false)} ${t(lang, 'toLbl')} ${formatDate(p.end, lang)}`}
+          value={t(lang, 'deleteLbl')}
+          tone={colors.pass}
+          onPress={() => removePass(passIndex)}
+        />
+      ))}
+      {ev.length === 0 ? <Entry label={t(lang, 'noEvents')} /> : ev.map((e) => <Entry key={e.id} label={holidayName(e.id, lang)} value={t(lang, e.basis === 'rule' ? 'fixedDate' : 'approx')} />)}
+
+      {current >= 0 ? (
+        <>
+          <Action label={t(lang, 'makeStartLbl')} onPress={makeStart} icon="chevRight" strong />
+          {startAsk ? (
+            <View style={s.askBox}>
+              <Text style={[s.askText, a]}>
+                {t(lang, 'noRoomBefore')} {t(lang, startAsk.kind === 'stay' ? 'stay' : 'leave')} {formatDate(startAsk.start, lang, false)}
+                {startAsk.end ? ` \u2190 ${formatDate(startAsk.end, lang, false)}` : ''}
+              </Text>
+              <View style={s.askBtns}>
+                <Pressable onPress={() => applyStart({ confirmDelete: true })}>
+                  <Text style={[s.askBtn, { color: colors.danger }]}>{t(lang, 'removeIt')}</Text>
+                </Pressable>
+                <Pressable onPress={() => setStartAsk(null)}>
+                  <Text style={s.askBtn}>{t(lang, 'cancel')}</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+          {startNote ? <Note>{startNote}</Note> : null}
+        </>
+      ) : null}
+      {canLogHere && nextEntry ? (
+        <Action label={`${t(lang, 'addFromHere')} \u00b7 ${t(lang, nextEntry.kind)}`} onPress={() => addPast({ kind: nextEntry.kind, start: sel })} icon="chevRight" />
+      ) : null}
+      <Action label={t(lang, 'addPass')} onPress={() => setPassSheet(true)} icon="chevRight" tone={colors.pass} />
+      <Action label={t(lang, 'jumpMonth')} onPress={() => setPicker(true)} icon="chevRight" />
+      <Action label={t(lang, 'todayBtn')} onPress={goToday} icon="chevRight" />
+      <Note>{t(lang, 'hijriNote')}</Note>
 
       {passSheet ? <PassSheet day={sel} onClose={() => setPassSheet(false)} /> : null}
 
@@ -213,28 +244,31 @@ export function CalendarScreen() {
             <Pressable onPress={() => setYm({ ...ym, y: ym.y - 1 })} style={s.arrow} hitSlop={8}>
               <Icon name={ar ? 'chevRight' : 'chevLeft'} color={colors.text} size={18} />
             </Pressable>
-            <Text style={s.month}>{arDigits(ym.y)}</Text>
+            <Text style={[s.month, tabular]}>{digits(ym.y)}</Text>
             <Pressable onPress={() => setYm({ ...ym, y: ym.y + 1 })} style={s.arrow} hitSlop={8}>
               <Icon name={ar ? 'chevLeft' : 'chevRight'} color={colors.text} size={18} />
             </Pressable>
           </View>
           <View style={s.monthGrid}>
-            {GREG_MONTHS[lang].map((m, i) => (
-              <Pressable
-                key={m}
-                onPress={() => {
-                  setYm({ ...ym, m: i + 1 });
-                  setPicker(false);
-                }}
-                style={[s.monthCell, ym.m === i + 1 ? { borderColor: colors.leave, backgroundColor: colors.leave + '22' } : null]}
-              >
-                <Text style={[s.monthCellText, ym.m === i + 1 ? { color: colors.leave } : null]}>{m}</Text>
-              </Pressable>
-            ))}
+            {GREG_MONTHS[lang].map((m, i) => {
+              const on = ym.m === i + 1;
+              return (
+                <Pressable
+                  key={m}
+                  onPress={() => {
+                    setYm({ ...ym, m: i + 1 });
+                    setPicker(false);
+                  }}
+                  style={[s.monthCell, on ? { backgroundColor: colors.accent } : null]}
+                >
+                  <Text style={[s.monthCellText, on ? { color: colors.onAccent, fontWeight: '700' } : null]}>{m}</Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
       </Modal>
-    </ScrollView>
+    </Page>
   );
 }
 
@@ -250,7 +284,7 @@ function PassSheet({ day, onClose }: { day: string; onClose(): void }) {
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.backdrop} onPress={onClose} />
       <View style={s.sheet}>
-        <Text style={[s.month, a, { marginBottom: 10 }]}>{t(lang, 'passTitle')}</Text>
+        <Text style={[s.sheetTitle, a]}>{t(lang, 'passTitle')}</Text>
         <DateField label={t(lang, 'fromLbl')} value={start} onChange={setStart} />
         <DateField label={t(lang, 'toLbl')} value={end} onChange={setEnd} />
         <TextInput
@@ -260,11 +294,11 @@ function PassSheet({ day, onClose }: { day: string; onClose(): void }) {
           placeholderTextColor={colors.muted}
           style={[s.input, a]}
         />
-        {bad ? <Text style={{ color: colors.danger, marginBottom: 8 }}>{t(lang, 'badEntry')}</Text> : null}
-        <Text style={[s.note, a, { marginTop: 0, marginBottom: 10 }]}>{t(lang, 'passNote')}</Text>
-        <Chip
-          tone={colors.pass}
+        {bad ? <Note tone={colors.danger}>{t(lang, 'badEntry')}</Note> : null}
+        <Note>{t(lang, 'passNote')}</Note>
+        <Action
           label={t(lang, 'save')}
+          tone={colors.pass}
           onPress={() => {
             if (bad) return;
             addPass({ start, end, label: label.trim() || undefined });
@@ -276,65 +310,41 @@ function PassSheet({ day, onClose }: { day: string; onClose(): void }) {
   );
 }
 
-function CalendarMark({ mark }: { mark: Mark }) {
-  const s = useStyles(makeStyles);
-  const { icon, color } = marks[mark];
-  return <View style={[s.badge, { backgroundColor: color }]}><Icon name={icon} color="#FFFFFF" size={11} /></View>;
-}
-
-function Legend({ color, text, dashed }: { color: string; text: string; dashed?: boolean }) {
-  const s = useStyles(makeStyles);
-  return (
-    <View style={s.legendItem}>
-      <View
-        style={{
-          width: 12,
-          height: 12,
-          borderRadius: radius.xs,
-          backgroundColor: color + '99',
-          borderColor: color,
-          borderWidth: 1,
-          borderStyle: dashed ? 'dashed' : 'solid',
-        }}
-      />
-      <Text style={s.legendText}>{text}</Text>
-    </View>
-  );
-}
-
 const makeStyles = () =>
   StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  arrow: { width: 40, height: 40, borderRadius: radius.lg, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  month: { color: colors.text, fontSize: font.title, fontWeight: '700' },
-  hijri: { color: colors.muted, fontSize: font.label, marginTop: 2 },
-  quick: { flexDirection: 'row', gap: 8, marginBottom: 10 },
-  row: { flexDirection: 'row' },
-  wd: { flex: 1, textAlign: 'center', color: colors.muted, fontSize: font.small, paddingVertical: 6 },
-  cell: { flex: 1, aspectRatio: 0.9, padding: 2 },
-  inner: { flex: 1, borderRadius: radius.sm, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  num: { color: colors.text, fontSize: font.body, fontWeight: '600' },
-  hnum: { color: colors.muted, fontSize: font.tiny, marginTop: 1 },
-  dot: { position: 'absolute', top: 4, end: 5, width: 6, height: 6, borderRadius: radius.xs, backgroundColor: '#F472B6' },
-  moonCorner: { position: 'absolute', top: 2, start: 2 },
-  leaveCorner: { position: 'absolute', bottom: 2, start: 2 },
-  passCorner: { position: 'absolute', bottom: 2, end: 2 },
-  badge: { width: 13, height: 13, borderRadius: radius.xs, alignItems: 'center', justifyContent: 'center' },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  legendText: { color: colors.muted, fontSize: font.small },
-  legend: { flexDirection: 'row', gap: 12, marginTop: 12, justifyContent: 'center', flexWrap: 'wrap' },
-  selDate: { color: colors.text, fontSize: font.heading, fontWeight: '700' },
-  selHijri: { color: colors.muted, fontSize: font.label, marginTop: 2, marginBottom: 8 },
-  kind: { fontSize: font.body, fontWeight: '600', marginBottom: 6 },
-  ev: { color: colors.text, fontSize: font.body, marginTop: 4 },
-  note: { color: colors.muted, fontSize: font.small, marginTop: 12, lineHeight: 18 },
-  backdrop: { flex: 1, backgroundColor: '#000000AA' },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 30, borderColor: colors.border, borderWidth: 1 },
-  yearRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  monthGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  monthCell: { width: '30%', paddingVertical: 10, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg, alignItems: 'center' },
-  monthCellText: { color: colors.text, fontSize: font.body, fontWeight: '600' },
-  passRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  passDel: { color: colors.danger, fontSize: font.small },
-  input: { color: colors.text, backgroundColor: colors.bg, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.borderHi, paddingHorizontal: 12, paddingVertical: 9, marginBottom: 10 },
-});
+    head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: space.md },
+    arrow: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+    month: { color: colors.text, fontSize: font.title, lineHeight: leading.title, fontWeight: '700', letterSpacing: -0.4 },
+    hijri: { color: colors.muted, fontSize: font.small, lineHeight: leading.small, marginTop: 1 },
+
+    wdRow: { flexDirection: 'row', paddingBottom: space.sm },
+    wd: { flex: 1, textAlign: 'center', color: colors.muted, fontSize: font.tiny, lineHeight: leading.tiny, fontWeight: '700' },
+
+    row: { flexDirection: 'row' },
+    cell: { flex: 1, alignItems: 'center', paddingTop: 6, paddingBottom: 4 },
+    numBox: { minWidth: 30, height: 30, borderRadius: radius.xs, alignItems: 'center', justifyContent: 'center' },
+    num: { color: colors.text, fontSize: font.value, lineHeight: leading.value, fontWeight: '600' },
+    bar: { width: 20, height: 3, borderRadius: 1.5, backgroundColor: 'transparent', marginTop: 2 },
+    hnum: { color: colors.muted, fontSize: 9, lineHeight: 12, marginTop: 1, opacity: 0.8 },
+    dots: { flexDirection: 'row', gap: 2, height: 4, alignItems: 'center' },
+    dot: { width: 4, height: 4, borderRadius: 2 },
+    todayRule: { position: 'absolute', bottom: 0, start: 6, end: 6, height: 2, backgroundColor: colors.text, borderRadius: 1 },
+
+    legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.md },
+    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    legendText: { color: colors.muted, fontSize: font.tiny, lineHeight: leading.tiny },
+
+    askBox: { marginTop: space.sm, paddingStart: space.md, borderStartWidth: 2, borderStartColor: colors.danger },
+    askText: { color: colors.text, fontSize: font.small, lineHeight: leading.small },
+    askBtns: { flexDirection: 'row', gap: space.xl, marginTop: space.sm },
+    askBtn: { fontSize: font.body, lineHeight: leading.body, fontWeight: '700', color: colors.textDim },
+
+    backdrop: { flex: 1, backgroundColor: '#000000AA' },
+    sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space.xl, paddingBottom: 30 },
+    sheetTitle: { color: colors.text, fontSize: font.title, lineHeight: leading.title, fontWeight: '700', marginBottom: space.md },
+    yearRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.md },
+    monthGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+    monthCell: { width: '30%', paddingVertical: 10, borderRadius: radius.sm, alignItems: 'center', backgroundColor: colors.surfaceAlt },
+    monthCellText: { color: colors.text, fontSize: font.body, fontWeight: '600' },
+    input: { color: colors.text, fontSize: font.body, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderHi, paddingVertical: space.sm, marginTop: space.md },
+  });

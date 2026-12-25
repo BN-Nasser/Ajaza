@@ -1,32 +1,38 @@
 import { useState } from 'react';
-import { Alert, LayoutAnimation, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, UIManager, View } from 'react-native';
+import { Alert, LayoutAnimation, Modal, Platform, Pressable, StyleSheet, Text, TextInput, UIManager, View } from 'react-native';
 import { useApp } from '../state/AppContext.tsx';
 import { t } from '../i18n/strings.ts';
 import { colors } from '../theme/colors.ts';
-import { font, radius } from '../theme/tokens.ts';
+import { font, leading, radius, space } from '../theme/tokens.ts';
 import { formatDate } from '../format.ts';
 import { addDays, diffDays } from '../engine/dates.ts';
 import { nextEntryDefaults } from '../engine/history.ts';
+import { ImportScreen } from './ImportScreen.tsx';
 import { DateField } from '../ui/DateField.tsx';
 import type { Period } from '../engine/cycle.ts';
-import { Card, Chip, Label, Value, common, useAlign, useNum, EmptyState, useStyles } from '../ui/common.tsx';
+import { useAlign, useNum, useStyles } from '../ui/common.tsx';
+import { Action, Entry, Mark, Note, Page, SectionMark, Segmented, Signed, ltr, tabular } from '../ui/system.tsx';
 import { Icon } from '../ui/Icon.tsx';
 
+/** The few ways he changes a period's length, in the record's own blocks. */
 function Controls({ index, kind, tone }: { index: number; kind: Period['kind']; tone: string }) {
   const s = useStyles(makeStyles);
   const { adjust, lang } = useApp();
+  const n = useNum();
   const [custom, setCustom] = useState('');
-  const n = parseInt(custom, 10);
-  const valid = Number.isInteger(n) && n > 0;
+  const parsed = parseInt(custom, 10);
+  const valid = Number.isInteger(parsed) && parsed > 0;
   return (
-    <View style={{ marginTop: 10, gap: 8 }}>
-      <Label>{kind === 'stay' ? t(lang, 'addStayDays') : t(lang, 'changeLeaveDays')}</Label>
-      <View style={common.gap}>
+    <View style={{ marginTop: space.md }}>
+      <Text style={s.fieldLabel}>{kind === 'stay' ? t(lang, 'addStayDays') : t(lang, 'changeLeaveDays')}</Text>
+      <View style={s.adjustBtns}>
         {[1, 2, 5, 10].map((d) => (
-          <Chip key={d} flex={1} label={`+${d}`} tone={d === 2 ? tone : undefined} onPress={() => adjust(index, d)} />
+          <Pressable key={d} onPress={() => adjust(index, d)} style={({ pressed }) => [s.adjustBtn, pressed ? { opacity: 0.55 } : null]}>
+            <Signed value={d} digits={(v) => n(v)} style={s.adjustText} />
+          </Pressable>
         ))}
       </View>
-      <View style={common.gap}>
+      <View style={s.customRow}>
         <TextInput
           value={custom}
           onChangeText={(v) => setCustom(v.replace(/[^0-9]/g, ''))}
@@ -35,56 +41,73 @@ function Controls({ index, kind, tone }: { index: number; kind: Period['kind']; 
           placeholderTextColor={colors.muted}
           style={s.input}
         />
-        <Chip label={<Icon name="minus" color={colors.text} />} onPress={() => valid && adjust(index, -n)} />
-        <Chip label={<Icon name="plus" color={tone} />} tone={tone} onPress={() => valid && adjust(index, n)} />
+        <Pressable onPress={() => valid && adjust(index, -parsed)} style={s.stepBtn} hitSlop={6}>
+          <Icon name="minus" color={colors.textDim} size={16} />
+        </Pressable>
+        <Pressable onPress={() => valid && adjust(index, parsed)} style={s.stepBtn} hitSlop={6}>
+          <Icon name="plus" color={colors.textDim} size={16} />
+        </Pressable>
       </View>
     </View>
   );
 }
 
+/** Everything he can change about one period, as fields on ruled lines. */
 function EditPeriod({ index, p, tone }: { index: number; p: Period; tone: string }) {
   const s = useStyles(makeStyles);
-  const { lang, renamePeriodAt, setPeriodDates, setLeaveType } = useApp();
+  const { lang, renamePeriodAt, setPeriodNoteAt, setPeriodDates, setLeaveType } = useApp();
   const [name, setName] = useState(p.name ?? '');
+  const [note, setNote] = useState(p.note ?? '');
   const [start, setStart] = useState(p.start);
   const [end, setEnd] = useState(p.end ?? p.start);
   const [bad, setBad] = useState(false);
-  const align = useAlign();
+  const a = useAlign();
   const save = () => {
     renamePeriodAt(index, name);
+    setPeriodNoteAt(index, note);
     const ok = setPeriodDates(index, start, end);
     setBad(!ok);
   };
   return (
-    <View style={{ marginTop: 12, gap: 8 }}>
+    <View style={{ marginTop: space.md }}>
       {p.kind === 'leave' ? (
-        <>
-          <Label>{t(lang, 'leaveTypeLbl')}</Label>
-          <View style={common.gap}>
-            {(['normal', 'sick', 'casual'] as const).map((k) => (
-              <Chip
-                key={k}
-                flex={1}
-                label={t(lang, k === 'normal' ? 'normalLeave' : k === 'sick' ? 'sickLeave' : 'casualLeave')}
-                tone={(p.leaveType ?? 'normal') === k ? tone : undefined}
-                onPress={() => setLeaveType(index, k)}
-              />
-            ))}
+        <View style={s.kindLine}>
+          <Text style={s.fieldLabel}>{t(lang, 'leaveTypeLbl')}</Text>
+          <View style={{ width: 200 }}>
+            <Segmented
+              compact
+              value={p.leaveType ?? 'normal'}
+              options={[
+                { id: 'normal' as const, label: t(lang, 'normalLeave') },
+                { id: 'sick' as const, label: t(lang, 'sickLeave') },
+                { id: 'casual' as const, label: t(lang, 'casualLeave') },
+              ]}
+              onChange={(k) => setLeaveType(index, k)}
+            />
           </View>
-        </>
+        </View>
       ) : null}
-      <Label>{t(lang, 'cardName')}</Label>
+      <Text style={s.fieldLabel}>{t(lang, 'cardName')}</Text>
       <TextInput
         value={name}
         onChangeText={setName}
         placeholder={t(lang, 'cardNamePh')}
         placeholderTextColor={colors.muted}
-        style={[s.input, { textAlign: align.textAlign }]}
+        style={[s.inputWide, a]}
+      />
+      <Text style={s.fieldLabel}>{t(lang, 'noteLbl')}</Text>
+      <TextInput
+        value={note}
+        onChangeText={setNote}
+        placeholder={t(lang, 'notePh')}
+        placeholderTextColor={colors.muted}
+        multiline
+        style={[s.inputWide, a, { minHeight: 40, textAlignVertical: 'top' }]}
       />
       <DateField label={t(lang, 'fromLbl')} value={start} onChange={setStart} />
       <DateField label={t(lang, 'toLbl')} value={end} onChange={setEnd} />
-      {bad ? <Text style={[s.err, align]}>{t(lang, 'badEntry')}</Text> : null}
-      <Chip label={t(lang, 'saveReplan')} tone={tone} onPress={save} />
+      {bad ? <Note tone={colors.danger}>{t(lang, 'badEntry')}</Note> : null}
+      <Action label={t(lang, 'saveReplan')} tone={tone} onPress={save} icon="chevRight" />
     </View>
   );
 }
@@ -92,12 +115,12 @@ function EditPeriod({ index, p, tone }: { index: number; p: Period; tone: string
 function PastSheet({ onClose }: { onClose(): void }) {
   const s = useStyles(makeStyles);
   const { data, lang, addPast } = useApp();
+  const a = useAlign();
   const def = nextEntryDefaults(data.settings!, data.log);
   const [kind, setKind] = useState<Period['kind']>(def.kind);
   const [start, setStart] = useState(def.start);
   const [end, setEnd] = useState<string | null>(null);
   const [bad, setBad] = useState(false);
-  const align = useAlign();
   const tone = kind === 'stay' ? colors.stay : colors.leave;
   const save = () => {
     const ok = addPast(end ? { kind, start, end } : { kind, start });
@@ -108,20 +131,32 @@ function PastSheet({ onClose }: { onClose(): void }) {
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.backdrop} onPress={onClose} />
       <View style={s.sheet}>
-        <Text style={[s.title, align]}>{t(lang, 'pastTitle')}</Text>
-        <View style={[common.gap, { marginBottom: 10 }]}>
-          {(['stay', 'leave'] as const).map((k) => (
-            <Chip key={k} flex={1} label={t(lang, k)} tone={kind === k ? (k === 'stay' ? colors.stay : colors.leave) : undefined} onPress={() => setKind(k)} />
-          ))}
+        <Text style={[s.sheetTitle, a]}>{t(lang, 'pastTitle')}</Text>
+        <View style={{ marginBottom: space.md }}>
+          <Segmented
+            value={kind}
+            options={[
+              { id: 'stay' as const, label: t(lang, 'stay'), tone: colors.stay },
+              { id: 'leave' as const, label: t(lang, 'leave'), tone: colors.leave },
+            ]}
+            onChange={setKind}
+          />
         </View>
         <DateField label={t(lang, 'fromLbl')} value={start} onChange={setStart} />
         {end ? <DateField label={t(lang, 'toLbl')} value={end} onChange={setEnd} /> : null}
-        <View style={[common.gap, { marginBottom: 10 }]}>
-          <Chip flex={1} label={t(lang, 'stillRunning')} tone={end ? undefined : tone} onPress={() => setEnd(null)} />
-          <Chip flex={1} label={t(lang, 'toLbl')} tone={end ? tone : undefined} onPress={() => setEnd(end ?? addDays(start, 14))} />
+        <View style={{ marginTop: space.md }}>
+          <Segmented
+            compact
+            value={end ? 'to' : 'open'}
+            options={[
+              { id: 'open' as const, label: t(lang, 'stillRunning') },
+              { id: 'to' as const, label: t(lang, 'toLbl') },
+            ]}
+            onChange={(v) => setEnd(v === 'open' ? null : (end ?? addDays(start, 14)))}
+          />
         </View>
-        {bad ? <Text style={[s.err, align]}>{t(lang, 'badEntry')}</Text> : null}
-        <Chip label={t(lang, 'saveReplan')} tone={tone} onPress={save} />
+        {bad ? <Note tone={colors.danger}>{t(lang, 'badEntry')}</Note> : null}
+        <Action label={t(lang, 'saveReplan')} tone={tone} onPress={save} icon="chevRight" />
       </View>
     </Modal>
   );
@@ -129,14 +164,21 @@ function PastSheet({ onClose }: { onClose(): void }) {
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) UIManager.setLayoutAnimationEnabledExperimental(true);
 
+/**
+ * The log is the record itself: one continuous coloured line down the margin, one entry per
+ * period, a mark where each period starts. A finished period stays folded to its one line and
+ * opens in place when he taps it.
+ */
 export function LogScreen() {
   const s = useStyles(makeStyles);
   const { plan, data, lang, current, endRunning, removeLast } = useApp();
   const n = useNum();
+  const digits = (v: number | string) => n(v);
   const [sheet, setSheet] = useState(false);
-  const align = useAlign();
+  const [importOpen, setImportOpen] = useState(false);
+  const a = useAlign();
   const ar = lang === 'ar';
-  const arrow = ar ? 'arrowLeft' : 'arrowRight';
+  const arrow = ar ? '\u2190' : '\u2192';
   const [open, setOpen] = useState<number | null>(null);
   const toggle = (i: number, expanded: number) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -144,154 +186,163 @@ export function LogScreen() {
   };
   if (!plan || !data.settings) {
     return (
-      <ScrollView contentContainerStyle={s.body}>
-        <Text style={[s.title, align]}>{t(lang, 'logTitle')}</Text>
-        <EmptyState icon="list" title={t(lang, 'emptyLogTitle')} body={t(lang, 'emptyLogBody')} />
-      </ScrollView>
+      <Page>
+        <Text style={[s.title, a]}>{t(lang, 'logTitle')}</Text>
+        <Note>{t(lang, 'emptyLogBody')}</Note>
+        <Action label={t(lang, 'addPast')} onPress={() => setSheet(true)} icon="chevRight" strong />
+        {sheet ? <PastSheet onClose={() => setSheet(false)} /> : null}
+      </Page>
     );
   }
   const loggedCount = data.log.length;
   const running = data.log.length > 0 && data.log[data.log.length - 1].end === undefined ? data.log.length - 1 : -1;
-  // "Current" is the period that contains today, whether or not its log entry still runs.
   const expanded = open ?? current;
 
+  const ordinals: number[] = [];
+  const seen = { stay: 0, leave: 0 };
+  plan.periods.forEach((q) => {
+    seen[q.kind] += 1;
+    ordinals.push(seen[q.kind]);
+  });
+
   return (
-    <ScrollView contentContainerStyle={s.body}>
-      <Text style={[s.title, align]}>{t(lang, 'logTitle')}</Text>
-      {(() => {
-        const ordinals: number[] = [];
-        const seen = { stay: 0, leave: 0 };
-        plan.periods.forEach((q) => {
-          seen[q.kind] += 1;
-          ordinals.push(seen[q.kind]);
-        });
-        return plan.periods.map((p, i) => {
-        const tone = p.kind === 'stay' ? colors.stay : colors.leave;
-        const displayName = p.name ?? `${t(lang, p.kind)} ${ordinals[i]}`;
-        const isLogged = i < loggedCount;
-        const isCurrent = i === current;
-        const len = diffDays(p.start, p.end!) + 1;
-        const state = isCurrent ? t(lang, 'running') : isLogged ? t(lang, 'actual') : t(lang, 'expected');
-        const leaveKind = p.kind === 'leave' ? t(lang, (p.leaveType ?? 'normal') === 'sick' ? 'sickLeave' : (p.leaveType ?? 'normal') === 'casual' ? 'casualLeave' : 'normalLeave') : '';
-        // Past logged periods stay folded: one quiet line that taps open into the full card.
-        if (isLogged && !isCurrent && expanded !== i) {
+    <Page>
+      <Text style={[s.title, a]}>{t(lang, 'logTitle')}</Text>
+      <Text style={[s.sub, a, tabular]}>{`${digits(plan.periods.length)} ${t(lang, 'periodWord')} · ${digits(plan.leavesRemaining)} ${t(lang, 'leavesLeft')}`}</Text>
+
+      <View style={s.record}>
+        <View style={s.recordLine} />
+        {plan.periods.map((p, i) => {
+          const tone = p.kind === 'stay' ? colors.stay : colors.leave;
+          const displayName = p.name ?? `${t(lang, p.kind)} ${digits(ordinals[i])}`;
+          const isLogged = i < loggedCount;
+          const isCurrent = i === current;
+          const len = diffDays(p.start, p.end!) + 1;
+          const state = isCurrent ? t(lang, 'running') : isLogged ? t(lang, 'actual') : t(lang, 'expected');
+          const leaveKind =
+            p.kind === 'leave'
+              ? t(lang, (p.leaveType ?? 'normal') === 'sick' ? 'sickLeave' : (p.leaveType ?? 'normal') === 'casual' ? 'casualLeave' : 'normalLeave')
+              : '';
+          const isOpen = isLogged && expanded === i;
+          const compact = isLogged && !isCurrent && !isOpen;
           return (
-            <Pressable key={`${p.kind}-${p.start}`} onPress={() => toggle(i, expanded)} style={({ pressed }) => [s.folded, pressed ? { opacity: 0.6 } : null]}>
-              <View style={[s.dot, { backgroundColor: tone }]} />
-              <Text style={s.foldedKind}>{displayName}</Text>
-              <View style={s.foldedMid}>
-                <Text style={s.foldedDates} numberOfLines={1}>
-                  {formatDate(p.start, lang, false)}
+            <View key={`${p.kind}-${p.start}`} style={s.entryWrap}>
+              <View style={[s.node, { backgroundColor: tone }]} />
+              {compact ? (
+                <Pressable
+                  onPress={() => toggle(i, expanded)}
+                  style={({ pressed }) => [s.lineRow, pressed ? { opacity: 0.6 } : null]}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: false }}
+                  accessibilityLabel={`${displayName} ${formatDate(p.start, lang, false)}`}
+                >
+                  <Text style={[s.lineKind, { color: tone }]}>{displayName}</Text>
+                  <Text style={[s.lineRange, tabular]} numberOfLines={1}>
+                    {formatDate(p.start, lang, false)} {arrow} {formatDate(p.end!, lang)}
+                  </Text>
+                  <Text style={[s.lineLen, tabular]}>
+                    {digits(len)} {t(lang, 'daysUnit')}
+                  </Text>
+                </Pressable>
+              ) : (
+              <Pressable
+                onPress={isLogged ? () => toggle(i, expanded) : undefined}
+                style={({ pressed }) => [s.entry, isCurrent ? s.entryCurrent : null, pressed && isLogged ? { opacity: 0.6 } : null]}
+                accessibilityRole={isLogged ? 'button' : undefined}
+                accessibilityState={isLogged ? { expanded: isOpen } : undefined}
+                accessibilityLabel={`${displayName} ${formatDate(p.start, lang, false)}`}
+              >
+                <View style={s.entryHead}>
+                  <Text style={[s.kind, { color: tone }]}>{displayName}</Text>
+                  <Text style={[s.state, tabular]}>{state}</Text>
+                </View>
+                <Text style={[s.range, tabular]}>
+                  {formatDate(p.start, lang, false)} {arrow} {formatDate(p.end!, lang)}
                 </Text>
-                <Icon name={arrow} color={colors.muted} size={12} />
-                <Text style={s.foldedDates} numberOfLines={1}>
-                  {formatDate(p.end!, lang)}
+                <Text style={[s.meta, tabular]}>
+                  {digits(len)} {t(lang, 'daysUnit')}
+                  {leaveKind ? ` · ${leaveKind}` : ''}
                 </Text>
-              </View>
-              <Text style={s.foldedLen}>
-                {n(len)} {t(lang, 'daysUnit')}
-              </Text>
-              <Icon name={ar ? 'chevLeft' : 'chevRight'} color={colors.muted} size={14} />
-            </Pressable>
-          );
-        }
-        return (
-          <Card
-            key={`${p.kind}-${p.start}`}
-            accent={tone}
-            style={[
-              p.kind === 'leave' ? { borderStyle: 'dashed' } : null,
-              isCurrent
-                ? { borderColor: tone, borderWidth: 1.5, backgroundColor: tone + '12', shadowColor: tone, shadowOpacity: 0.35, shadowRadius: 12, elevation: 4 }
-                : isLogged
-                  ? null
-                  : { opacity: 0.65 },
-            ]}
-          >
-            <Text
-              onPress={isLogged ? () => toggle(i, expanded) : undefined}
-              style={[s.tag, { color: tone }, align]}
-            >
-              {displayName} · {state}
-              {leaveKind ? ` · ${leaveKind}` : ''}
-            </Text>
-            <View style={s.dateRow}>
-              <Value size={17}>{formatDate(p.start, lang, false)}</Value>
-              <Icon name={arrow} color={colors.muted} size={14} />
-              <Value size={17}>{formatDate(p.end!, lang)}</Value>
+                {p.note && !isOpen ? <Text style={[s.note, a]}>{p.note}</Text> : null}
+              </Pressable>
+              )}
+              {isOpen ? (
+                <View style={s.editor}>
+                  <Controls index={i} kind={p.kind} tone={tone} />
+                  <EditPeriod key={`${p.start}-${p.end ?? 'open'}`} index={i} p={p} tone={tone} />
+                  <Note>{t(lang, 'shiftNote')}</Note>
+                  {i === running ? <Action label={p.kind === 'stay' ? t(lang, 'endNowStay') : t(lang, 'endNowLeave')} onPress={endRunning} icon="chevRight" /> : null}
+                </View>
+              ) : null}
             </View>
-            <Text style={[s.sub, align]}>
-              {n(len)} {t(lang, 'daysUnit')}
-            </Text>
-            {isLogged && expanded === i ? (
-              <>
-                <Controls index={i} kind={p.kind} tone={tone} />
-                <EditPeriod key={`${p.start}-${p.end ?? 'open'}`} index={i} p={p} tone={tone} />
-                <Text style={[s.sub, align, { marginTop: 8 }]}>{t(lang, 'shiftNote')}</Text>
-                {i === running ? (
-                  <View style={{ marginTop: 10 }}>
-                    <Chip label={p.kind === 'stay' ? t(lang, 'endNowStay') : t(lang, 'endNowLeave')} onPress={endRunning} />
-                  </View>
-                ) : null}
-              </>
-            ) : null}
-          </Card>
-        );
-        });
-      })()}
-      <Chip label={t(lang, 'addPast')} tone={colors.stay} onPress={() => setSheet(true)} />
+          );
+        })}
+      </View>
+
+      <Action label={t(lang, 'addPast')} onPress={() => setSheet(true)} icon="chevRight" strong />
+      <Action label={t(lang, 'importLbl')} onPress={() => setImportOpen(true)} icon="file" />
       {data.log.length > 1 ? (
-        <Text
+        <Pressable
           onPress={() =>
             Alert.alert(t(lang, 'deleteLast'), t(lang, 'confirmDelete'), [
               { text: t(lang, 'cancel'), style: 'cancel' },
               { text: t(lang, 'deleteLbl'), style: 'destructive', onPress: removeLast },
             ])
           }
-          style={[s.del, align]}
+          style={s.delRow}
         >
-          {t(lang, 'deleteLast')}
-        </Text>
+          <Text style={[s.del, a]}>{t(lang, 'deleteLast')}</Text>
+        </Pressable>
       ) : null}
+
+      <SectionMark>{t(lang, 'totalLbl')}</SectionMark>
+      <Entry label={t(lang, 'leavesLeft')} value={digits(plan.leavesRemaining)} tone={colors.leave} />
+      <Entry label={t(lang, 'gained')} value={digits(plan.daysGained)} tone={plan.daysGained < 0 ? colors.stay : colors.leave} />
+      {plan.lastReturn ? <Entry label={t(lang, 'lastReturn')} value={formatDate(plan.lastReturn, lang)} last /> : null}
+
       {sheet ? <PastSheet onClose={() => setSheet(false)} /> : null}
-      <View style={{ height: 10 }} />
-      <Card>
-        <View style={common.row}>
-          <Label>{t(lang, 'leavesLeft')}</Label>
-          <Value>{n(plan.leavesRemaining)}</Value>
-        </View>
-        <View style={common.row}>
-          <Label>{t(lang, 'gained')}</Label>
-          <Value color={plan.daysGained < 0 ? colors.stay : colors.leave}>{n(plan.daysGained)}</Value>
-        </View>
-        {plan.lastReturn ? (
-          <View style={common.row}>
-            <Label>{t(lang, 'lastReturn')}</Label>
-            <Value>{formatDate(plan.lastReturn, lang)}</Value>
-          </View>
-        ) : null}
-      </Card>
-    </ScrollView>
+      {importOpen ? <ImportScreen visible onClose={() => setImportOpen(false)} /> : null}
+    </Page>
   );
 }
 
 const makeStyles = () =>
   StyleSheet.create({
-  body: { padding: 16, paddingBottom: 100 },
-  title: { color: colors.text, fontSize: font.title, fontWeight: '700', marginBottom: 12 },
-  tag: { fontSize: font.label, fontWeight: '700', marginBottom: 6 },
-  sub: { color: colors.muted, fontSize: font.label, marginTop: 4 },
-  backdrop: { flex: 1, backgroundColor: '#000000AA' },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 30, borderColor: colors.border, borderWidth: 1 },
-  err: { color: colors.danger, marginBottom: 8 },
-  del: { color: colors.danger, textAlign: 'center', marginTop: 12, fontSize: font.body },
-  empty: { color: colors.muted, padding: 24, fontSize: font.value },
-  folded: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderRadius: radius.sm, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 10 },
-  dot: { width: 8, height: 8, borderRadius: radius.xs },
-  foldedKind: { color: colors.muted, fontSize: font.small, fontWeight: '700' },
-  foldedDates: { color: colors.text, fontSize: font.label },
-  foldedMid: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  dateRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  foldedLen: { color: colors.muted, fontSize: font.small },
-  input: { flex: 2, color: colors.text, backgroundColor: colors.bg, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.borderHi, paddingHorizontal: 12, paddingVertical: 9 },
-});
+    title: { color: colors.text, fontSize: font.title, lineHeight: leading.title, fontWeight: '700', letterSpacing: -0.4 },
+    sub: { color: colors.muted, fontSize: font.small, lineHeight: leading.small, marginTop: 2 },
+
+    record: { marginTop: space.lg, paddingStart: 22 },
+    recordLine: { position: 'absolute', top: 6, bottom: 6, start: 5, width: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+    entryWrap: {},
+    node: { position: 'absolute', start: -20, top: 18, width: 7, height: 7, borderRadius: 1, zIndex: 2 },
+    entry: { paddingTop: space.md, paddingBottom: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+    lineRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 46, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+    lineKind: { fontSize: font.small, lineHeight: leading.small, fontWeight: '700', width: 56 },
+    lineRange: { color: colors.textDim, fontSize: font.small, lineHeight: leading.small, flex: 1 },
+    lineLen: { color: colors.muted, fontSize: font.small, lineHeight: leading.small },
+    entryCurrent: { backgroundColor: colors.surface, marginStart: -space.md, paddingStart: space.md, marginEnd: -space.xs, paddingEnd: space.xs },
+    entryHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    kind: { fontSize: font.body, lineHeight: leading.body, fontWeight: '700', flex: 1 },
+    state: { color: colors.muted, fontSize: font.tiny, lineHeight: leading.tiny },
+    range: { color: colors.text, fontSize: font.value, lineHeight: leading.value, fontWeight: '600', marginTop: 3 },
+    meta: { color: colors.muted, fontSize: font.small, lineHeight: leading.small, marginTop: 2 },
+    note: { color: colors.textDim, fontSize: font.small, lineHeight: leading.small, marginTop: 4 },
+    editor: { paddingBottom: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+
+    fieldLabel: { color: colors.muted, fontSize: font.small, lineHeight: leading.small, marginTop: space.md },
+    kindLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.md },
+    adjustBtns: { flexDirection: 'row', gap: space.sm, marginTop: space.sm },
+    adjustBtn: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt, borderRadius: radius.sm },
+    adjustText: { color: colors.text, fontSize: font.body, lineHeight: leading.body, fontWeight: '700' },
+    customRow: { flexDirection: 'row', gap: space.sm, marginTop: space.sm, alignItems: 'center' },
+    input: { flex: 1, backgroundColor: 'transparent', color: colors.text, fontSize: font.body, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderHi, paddingVertical: space.sm, minHeight: 38 },
+    inputWide: { backgroundColor: 'transparent', color: colors.text, fontSize: font.body, lineHeight: leading.body, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderHi, paddingVertical: space.sm, minHeight: 38, marginTop: 2 },
+    stepBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt, borderRadius: radius.sm },
+
+    delRow: { minHeight: 44, justifyContent: 'center' },
+    del: { color: colors.danger, fontSize: font.small },
+
+    backdrop: { flex: 1, backgroundColor: '#000000AA' },
+    sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: space.xl, paddingBottom: 30 },
+    sheetTitle: { color: colors.text, fontSize: font.title, lineHeight: leading.title, fontWeight: '700', marginBottom: space.md },
+  });

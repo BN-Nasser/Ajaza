@@ -10,8 +10,12 @@ export interface Period {
   start: ISODate;
   /** Last day of the period (inclusive). Undefined while it is still running. */
   end?: ISODate;
-  /** Optional custom name the user gave this card. */
+  /** The period's name. Every period carries one; see engine/names.ts. */
   name?: string;
+  /** True when the name is settled: his own, or one we seeded. The default never replaces it. */
+  nameFixed?: boolean;
+  /** Optional free-text note he wrote for this period. */
+  note?: string;
   /** Leave periods only: normal, sick or casual. Missing means normal. */
   leaveType?: LeaveType;
 }

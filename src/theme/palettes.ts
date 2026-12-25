@@ -1,31 +1,59 @@
 /**
- * Palettes the app can be drawn with. "current" is what ships; the others exist so a whole
- * direction can be rendered from the same components before anything is committed to it.
+ * The four meanings the app is allowed to colour, in every palette it can wear. A palette is a
+ * whole set, not a pair with hope: إقامة and إجازة must never be confusable, and رمضان and
+ * أذون must not land on either of them. `series.test.ts` fails if two of them come too close.
  */
-export const palettes = {
-  current: {
-    bg: '#0A0E13', surface: '#121A23', surfaceAlt: '#1A2531', surfaceHi: '#22303F',
-    border: '#1D2836', borderHi: '#2C3B4B', text: '#EAF1F8', textDim: '#C3D0DC', muted: '#8798AB',
-    stay: '#F5B84B', leave: '#2DD4BF', onAccent: '#04201C', ramadan: '#A78BFA', pass: '#60A5FA', danger: '#F87171',
+export interface Series {
+  stay: string;
+  leave: string;
+  ramadan: string;
+  pass: string;
+}
+
+export const series: Record<'current' | 'ink' | 'cool' | 'warm', Series> = {
+  /** Amber and green, the pair he has been reading since the first build. */
+  current: { stay: '#E8A33D', leave: '#4FBF9A', ramadan: '#9C8CD6', pass: '#6E9BD6' },
+  /** Ink only: paper, warm grey, and two quieter greys for the rare marks. */
+  ink: { stay: '#F4F1E9', leave: '#8E8879', ramadan: '#C9C2B2', pass: '#5E5A50' },
+  /** Cool: steel, teal, violet, pale blue-grey. */
+  cool: { stay: '#7FA6D8', leave: '#5FC2B0', ramadan: '#A98FD6', pass: '#D9DEE4' },
+  /** Warm: amber, olive, rose, sand. */
+  warm: { stay: '#E8A33D', leave: '#9BAE5A', ramadan: '#C98BB0', pass: '#D8CBB4' },
+};
+
+export type PaletteName = keyof typeof series | 'custom';
+
+/** The page itself, per mode. */
+export const page = {
+  dark: {
+    bg: '#0B0B0A', surface: '#151513', surfaceAlt: '#1C1C19', surfaceHi: '#25251F',
+    border: '#26261F', borderHi: '#3A3A31', text: '#F4F1E9', textDim: '#CFC9BB', muted: '#8E8879',
   },
-  /** Ops board: flat panels, one warm primary, cool accent, no shadows. */
-  board: {
-    bg: '#0B0C0D', surface: '#14161A', surfaceAlt: '#1D2026', surfaceHi: '#262A31',
-    border: '#262A31', borderHi: '#343A43', text: '#F2F4F7', textDim: '#C7CDD6', muted: '#8B93A1',
-    stay: '#F0A63C', leave: '#58C8B0', onAccent: '#0B0C0D', ramadan: '#9C8CD6', pass: '#7AA7E8', danger: '#FF5A52',
-  },
-  /** Ticket: paper, ink, hairline rules, burnt orange and deep green. */
-  ticket: {
-    bg: '#F2EDE3', surface: '#FBF7EF', surfaceAlt: '#E9E2D4', surfaceHi: '#DED5C4',
-    border: '#D5CBB8', borderHi: '#BFB29A', text: '#1A1814', textDim: '#3B372F', muted: '#6D6759',
-    stay: '#A84E1C', leave: '#1F6B58', onAccent: '#FFFFFF', ramadan: '#6B5AA6', pass: '#2F5F8F', danger: '#9B1F1F',
-  },
-  /** Archive: ink and brass, outlined sections, nothing filled. */
-  archive: {
-    bg: '#0E1113', surface: '#141A1C', surfaceAlt: '#1A2123', surfaceHi: '#212A2C',
-    border: '#242C2E', borderHi: '#37423F', text: '#EAE7E0', textDim: '#C4C2BA', muted: '#8A908C',
-    stay: '#C8A15A', leave: '#7E9B8F', onAccent: '#0E1113', ramadan: '#8E86A8', pass: '#6C8CA8', danger: '#C25A4A',
+  light: {
+    bg: '#F4F1E8', surface: '#FBF8F0', surfaceAlt: '#EAE5D8', surfaceHi: '#DDD7C7',
+    border: '#D8D2C2', borderHi: '#BDB5A2', text: '#16150F', textDim: '#3A372D', muted: '#6B6558',
   },
 } as const;
 
-export type PaletteName = keyof typeof palettes;
+/** The old name for the dark page, kept so nothing that reads `palettes.ink` breaks. */
+export const palettes = {
+  ink: page.dark,
+  paper: page.light,
+  board: page.dark,
+  ticket: page.light,
+  archive: page.dark,
+} as const;
+
+/** How far apart two colours are, 0 to 441. Used by the palette test and by the custom pair. */
+export function distance(a: string, b: string): number {
+  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [r1, g1, b1] = p(a);
+  const [r2, g2, b2] = p(b);
+  return Math.round(Math.sqrt((r1 - r2) ** 2 + (g1 - g2) ** 2 + (b1 - b2) ** 2));
+}
+
+/** Darkens a colour towards the ink of a paper page, for the light mode of a dark palette. */
+export function darken(hex: string, k: number): string {
+  const c = [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k));
+  return '#' + c.map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+}

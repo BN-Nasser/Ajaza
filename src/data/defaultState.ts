@@ -22,6 +22,7 @@ export const DEFAULT_DATA: AppData = {
   numerals: 'latin',
   notify: true,
   weeklyPing: false,
+  countdown: true,
   backupAt: '2026-12-24',
   appearance: EMPTY_DATA.appearance,
 };

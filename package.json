@@ -29,7 +29,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "node --test src/engine/*.test.ts src/data/*.test.ts src/*.test.ts src/calendar/*.test.ts src/quotes/*.test.ts src/i18n/*.test.ts src/update/*.test.ts src/share/*.test.ts src/notify/*.test.ts",
+    "test": "node --test src/native/*.test.ts src/theme/*.test.ts src/import/*.test.ts src/engine/*.test.ts src/data/*.test.ts src/*.test.ts src/calendar/*.test.ts src/quotes/*.test.ts src/i18n/*.test.ts src/update/*.test.ts src/share/*.test.ts src/notify/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "private": true

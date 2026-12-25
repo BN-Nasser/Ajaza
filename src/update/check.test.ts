@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseManifest, fetchUpdate, fetchLatest } from './check.ts';
 
-const good = { versionCode: 2, versionName: '0.2.0', apkUrl: 'https://github.com/BN-Nasser/Ajaza-releases/releases/download/v0.2.0/ajaza.apk' };
+const good = { versionCode: 2, versionName: '0.2.0', apkUrl: 'https://github.com/BN-Nasser/Ajaza/releases/download/v0.2.0/ajaza.apk' };
 
 test('accepts a well-formed manifest', () => assert.deepEqual(parseManifest(good)?.versionCode, 2));
 test('rejects other download hosts and bad shapes', () => {
@@ -19,7 +19,7 @@ test('fetchUpdate reports only newer versions and survives failures', async () =
 });
 
 test('fetchLatest returns the manifest even when it is not newer, and null on failure', async () => {
-  const good = { ok: true, json: async () => ({ versionCode: 3, versionName: '0.1.2', apkUrl: 'https://github.com/BN-Nasser/Ajaza-releases/releases/download/v0.1.2/a.apk' }) };
+  const good = { ok: true, json: async () => ({ versionCode: 3, versionName: '0.1.2', apkUrl: 'https://github.com/BN-Nasser/Ajaza/releases/download/v0.1.2/a.apk' }) };
   assert.equal((await fetchLatest('u', async () => good))?.versionCode, 3);
   assert.equal(await fetchLatest('u', async () => { throw new Error('x'); }), null);
   assert.equal(await fetchLatest('u', async () => ({ ok: false, json: async () => ({}) })), null);

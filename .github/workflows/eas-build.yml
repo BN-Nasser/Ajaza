@@ -19,7 +19,7 @@ jobs:
       - name: Build signed APK locally with the Expo keystore
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          AJAZA_RUNTIME_VERSION: '0.4.2'
+          AJAZA_RUNTIME_VERSION: '1'
         run: |
           npx --yes eas-cli@latest build --platform android --profile apk --local --non-interactive --output ./Ajaza.apk
           ls -l ./Ajaza.apk

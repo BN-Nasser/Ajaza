@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applySettings, endRunningAndStartNext, initialLog, renamePeriod, setPeriodRange } from './model.ts';
+import { applySettings, endRunningAndStartNext, initialLog, renamePeriod, setPeriodNote, setPeriodRange } from './model.ts';
 import { validateLog } from './validate.ts';
 import type { Period, Settings } from '../engine/cycle.ts';
 import { formatDate, formatDateFull, formatWeekday, todayISO } from '../format.ts';
@@ -99,4 +99,17 @@ test('setPeriodRange on the first card moves the service start date and shifts a
   assert.equal(r.log[0].end, '2026-12-15');
   assert.equal(r.log[1].start, '2026-12-16');
   assert.deepEqual(validateLog(r.log), []);
+});
+
+test('a note goes on one period only and an empty note clears it', () => {
+  const log: import('../engine/cycle.ts').Period[] = [
+    { kind: 'stay', start: '2026-12-01', end: '2026-12-15' },
+    { kind: 'leave', start: '2026-12-16' },
+  ];
+  const withNote = setPeriodNote(log, 0, '  أول فترة  ')!;
+  assert.equal(withNote[0].note, 'أول فترة');
+  assert.equal(withNote[1].note, undefined);
+  assert.equal(log[0].note, undefined);
+  assert.equal(setPeriodNote(withNote, 0, '   ')![0].note, undefined);
+  assert.equal(setPeriodNote(log, 9, 'x'), null);
 });

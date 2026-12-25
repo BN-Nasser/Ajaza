@@ -42,3 +42,17 @@ test('milestones sit inside the service window', () => {
   assert.equal(st.last100, '2027-05-25');
   assert.equal(st.lastLeaveStart, '2027-08-03');
 });
+
+test('leave days are counted per calendar month, oldest first', () => {
+  const settings: Settings = { startDate: '2026-12-01', endDate: '2027-03-01', stayDays: 15, leaveDays: 15 };
+  const log = [{ kind: 'leave' as const, start: '2026-12-20', end: '2027-01-05' }];
+  const st = computeStats(settings, log, [], '2026-12-25');
+  const months = st.byMonth.map((m) => m.ym);
+  assert.deepEqual(months, [...months].sort());
+  const dec = st.byMonth.find((m) => m.ym === '2026-12')!;
+  const jan = st.byMonth.find((m) => m.ym === '2027-01')!;
+  assert.equal(dec.leave, 12);
+  // January counts the logged leave up to the 5th plus the projected leave that follows.
+  assert.ok(jan.leave >= 5, 'January should include at least the logged leave days');
+  assert.equal(dec.stay, 0);
+});

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildPlan } from '../engine/cycle.ts';
+import { addDays } from '../engine/dates.ts';
 import { planReminders } from './reminders.ts';
 import { EMPTY_DATA, type AppData } from '../data/types.ts';
 
@@ -26,11 +27,19 @@ test('a leave produces start, two-days-before and last-day reminders', () => {
   assert.match(first[2].body, /الرجوع يوم/);
 });
 
-test('stays never remind, past days are dropped, and the horizon holds', () => {
+test('the stay that follows a leave reminds twice, and past days are dropped', () => {
   const plan = buildPlan(settings, data.log);
-  const rs = planReminders(data, plan, '2026-12-11', 'ar', 20);
-  assert.ok(rs.every((r) => r.key.startsWith('l')));
-  assert.ok(rs.every((r) => r.date >= '2026-12-11' && r.date <= '2026-12-31'));
+  const rs = planReminders(data, plan, '2026-12-11', 'ar', 40);
+  const stay = rs.filter((r) => r.key.startsWith('s'));
+  // Two days before the unit takes him back, and on the morning itself.
+  assert.equal(stay.length, 2);
+  assert.equal(stay[0].date, addDays('2027-01-02', -2));
+  assert.equal(stay[0].title, 'بعد يومين ترجع الوحدة');
+  assert.equal(stay[1].date, '2027-01-02');
+  assert.equal(stay[1].title, 'الإقامة تبدأ النهاردة');
+  // The first stay is the service start, not a return from a leave: it never reminds.
+  assert.equal(rs.some((r) => r.key === 's02'), false);
+  assert.ok(rs.every((r) => r.date >= '2026-12-11' && r.date <= addDays('2026-12-11', 40)));
   const none = planReminders(data, plan, '2027-09-02', 'ar');
   assert.deepEqual(none, []);
 });
