@@ -87,11 +87,16 @@ object AjazaWidgetRender {
 
     launchIntent(context)?.let { views.setOnClickPendingIntent(R.id.w_root, it) }
 
+    // Every layout has this line, so no design can ever draw as an empty box.
+    safe { views.setViewVisibility(R.id.w_empty, android.view.View.GONE) }
+    safe { views.setTextViewText(R.id.w_empty, "") }
+
     val day = snap.day
     if (day == null) {
       safe { views.setTextViewText(R.id.w_title, "أجازة") }
       safe { views.setTextViewText(R.id.w_big, "—") }
-      safe { views.setTextViewText(R.id.w_unit, "افتح التطبيق") }
+      safe { views.setTextViewText(R.id.w_unit, context.getString(R.string.ajaza_empty_open)) }
+      say(context, views, R.string.ajaza_empty_open)
       return views
     }
 
@@ -105,6 +110,7 @@ object AjazaWidgetRender {
     val scale = scaleFor(context, widgetId, design)
     applyScale(context, views, design, scale)
 
+    try {
     when (design) {
       "big" -> {
         text(views, R.id.w_title, day.title, muted)
@@ -113,14 +119,12 @@ object AjazaWidgetRender {
         text(views, R.id.w_sub, day.sub, muted)
       }
       "ring" -> {
+        // The dial grows by drawing a bigger bitmap into an ImageView that wraps it. Setting the
+        // view's layout width through RemoteViews would add an action the launcher has to apply
+        // itself, and an action it cannot apply fails the whole widget add.
         val size = dp(context, (104 * scale).toInt())
-        views.setImageViewBitmap(R.id.w_img, ringBitmap(size, day.pct, day.periodPct, day.pctText, ink, accent, snap.page))
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-          runCatching {
-            views.setViewLayoutWidth(R.id.w_img, dp(context, (104 * scale).toInt()).toFloat(), TypedValue.COMPLEX_UNIT_PX)
-            views.setViewLayoutHeight(R.id.w_img, dp(context, (104 * scale).toInt()).toFloat(), TypedValue.COMPLEX_UNIT_PX)
-          }
-        }
+        val dial = runCatching { ringBitmap(size, day.pct, day.periodPct, day.pctText, ink, accent, snap.page) }.getOrNull()
+        if (dial != null) safe { views.setImageViewBitmap(R.id.w_img, dial) }
         text(views, R.id.w_title, day.title, muted)
         text(views, R.id.w_sub, day.sub, muted)
         key(views, day, serviceTone, accent, ink, muted)
@@ -158,11 +162,14 @@ object AjazaWidgetRender {
       "strip" -> {
         val w = dp(context, 300)
         val h = dp(context, (24 * scale).toInt())
-        views.setImageViewBitmap(R.id.w_img, stripBitmap(w, h, snap, accent, snap.stay, snap.leave))
-        text(views, R.id.w_start, day.dateYear, muted)
-        text(views, R.id.w_end, day.foot, muted)
+        val strip = runCatching { stripBitmap(w, h, snap, accent, snap.stay, snap.leave) }.getOrNull()
+        if (strip != null) safe { views.setImageViewBitmap(R.id.w_img, strip) }
+        text(views, R.id.w_start, day.planStart, muted)
+        text(views, R.id.w_end, day.planEnd, muted)
+        if (snap.strip.isEmpty()) say(context, views, R.string.ajaza_empty_plan)
       }
       "nextleave" -> {
+        if (day.nextLeaveDate.isEmpty()) say(context, views, R.string.ajaza_empty_no_leave)
         text(views, R.id.w_nextleave_date, day.nextLeaveDate, accent)
         text(views, R.id.w_nextleave_in, "${day.nextLeaveIn}", muted)
         text(views, R.id.w_title, if (day.nextLeaveProjected) "…" else "", muted)
@@ -171,7 +178,21 @@ object AjazaWidgetRender {
         text(views, R.id.w_big, day.big, accent)
       }
     }
+    } catch (t: Throwable) {
+      // A widget that fails to draw should still be a widget: the launcher reports a failed add
+      // for anything thrown out of here, so nothing leaves this function uncaught.
+      safe { views.setTextViewText(R.id.w_title, day.title) }
+      say(context, views, R.string.ajaza_empty_open)
+    }
     return views
+  }
+
+  /** Puts one short line under the drawing, so a design with nothing to show still says why. */
+  private fun say(context: Context, views: RemoteViews, id: Int) {
+    runCatching {
+      views.setTextViewText(R.id.w_empty, context.getString(id))
+      views.setViewVisibility(R.id.w_empty, android.view.View.VISIBLE)
+    }
   }
 
   /**
@@ -292,6 +313,12 @@ object AjazaWidgetRender {
   private fun stripBitmap(width: Int, height: Int, snap: WidgetSnapshot, accent: String, stay: String, leave: String): Bitmap {
     val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bmp)
+    // A hairline track under the plan: with nothing to draw, the strip still reads as a strip.
+    canvas.drawRoundRect(
+      RectF(0f, height * 0.42f, width.toFloat(), height * 0.58f),
+      height * 0.08f, height * 0.08f,
+      Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#1B1F27") },
+    )
     var total = 0
     for (pair in snap.strip) total += if (pair.size > 1) pair[1] else 0
     if (total < 1) total = 1

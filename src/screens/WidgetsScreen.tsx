@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../state/AppContext.tsx';
 import { t, type StringKey } from '../i18n/strings.ts';
 import { colors } from '../theme/colors.ts';
 import { font, leading, radius, space } from '../theme/tokens.ts';
 import { WIDGET_DESIGNS, type WidgetDesign } from '../native/designs.ts';
-import { listWidgets, openWidgetPicker, pinResultAt, pinWidget, setWidgetAlpha, setWidgetColour, type PlacedWidget } from '../native/ajaza.ts';
+import { listWidgets, openWidgetPicker, setWidgetAlpha, setWidgetColour, type PlacedWidget } from '../native/ajaza.ts';
 import { RING_COLOURS } from '../theme/ringPalette.ts';
 import { homeSummary } from '../home.ts';
 import { formatDate, todayISO } from '../format.ts';
@@ -30,6 +30,7 @@ export function WidgetsScreen() {
   const [openFor, setOpenFor] = useState<{ id: number; slot: 'period' | 'service' | 'alpha' } | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [refused, setRefused] = useState(false);
+  const [sheetFor, setSheetFor] = useState<WidgetDesign | null>(null);
 
   const refresh = useCallback(() => setPlaced(listWidgets()), []);
   useEffect(() => {
@@ -37,39 +38,15 @@ export function WidgetsScreen() {
   }, [refresh]);
 
   /**
-   * The button asks the launcher to pin the design, then checks whether it actually landed. A
-   * launcher that refuses - Samsung's does - gets no error dialog from us: the tab says what to do
-   * by hand and offers the widget picker.
+   * Adding a widget is the launcher's job. On his launcher the pin request is refused with a
+   * system toast we cannot suppress - a message saying it failed while the widget is on screen -
+   * so the button no longer asks to pin. It shows the two steps with this widget's own name, and
+   * offers the picker where the launcher has one. The pin code stays in the module, unreachable.
    */
   const add = (d: WidgetDesign) => {
-    const before = listWidgets().filter((w) => w.design === d.id).length;
-    const dispatched = pinWidget(d.provider);
-    if (!dispatched) {
-      setRefused(true);
-      setHint(t(lang, 'wPinNo'));
-      return;
-    }
-    // The launcher answers through a callback when it really placed the widget, so the usual
-    // case is known at once. The timer is the fallback for launchers that never call back.
-    let tries = 0;
-    const check = () => {
-      tries += 1;
-      const confirmed = pinResultAt() > 0;
-      const after = listWidgets().filter((w) => w.design === d.id).length;
-      refresh();
-      if (confirmed || after > before) {
-        setRefused(false);
-        setHint(null);
-        return;
-      }
-      if (tries < 8) {
-        setTimeout(check, 400);
-        return;
-      }
-      setRefused(true);
-      setHint(t(lang, 'wPinRefused'));
-    };
-    setTimeout(check, 400);
+    setSheetFor(d);
+    setRefused(false);
+    setHint(null);
   };
 
   const st = data.settings && plan ? homeSummary(p as never, data.settings, today) : null;
@@ -174,6 +151,39 @@ export function WidgetsScreen() {
         )}
         <Text style={[s.hint, a]}>{t(lang, 'widgetTapHint')}</Text>
       </ScrollView>
+
+      <Modal visible={sheetFor !== null} transparent animationType="fade" onRequestClose={() => setSheetFor(null)}>
+        <Pressable style={s.sheetWrap} onPress={() => setSheetFor(null)}>
+          <Pressable style={s.sheet} onPress={() => {}}>
+            <Text style={[s.sheetTitle, a]}>{t(lang, 'wSheetTitle')}</Text>
+            <View style={s.sheetStep}>
+              <Text style={s.sheetNum}>1</Text>
+              <Text style={[s.sheetTxt, a]}>{t(lang, 'wSheetStep1')}</Text>
+            </View>
+            <View style={s.sheetStep}>
+              <Text style={s.sheetNum}>2</Text>
+              <Text style={[s.sheetTxt, a]}>
+                {`${t(lang, 'wSheetStep2')}${sheetFor ? t(lang, sheetFor.nameKey as StringKey) : ''}${t(lang, 'wSheetStep2End')}`}
+              </Text>
+            </View>
+            <View style={s.sheetActions}>
+              <Pressable
+                onPress={() => {
+                  if (!openWidgetPicker()) setRefused(true);
+                }}
+                style={({ pressed }) => [s.sheetGhost, pressed ? { opacity: 0.8 } : null]}
+                accessibilityRole="button"
+              >
+                <Text style={s.sheetGhostTxt}>{t(lang, 'wOpenPicker')}</Text>
+              </Pressable>
+              <Pressable onPress={() => setSheetFor(null)} style={({ pressed }) => [s.sheetDone, pressed ? { opacity: 0.85 } : null]} accessibilityRole="button">
+                <Text style={s.sheetDoneTxt}>{t(lang, 'wDone')}</Text>
+              </Pressable>
+            </View>
+            {refused ? <Text style={[s.sheetNote, a]}>{t(lang, 'wPinNo')}</Text> : null}
+          </Pressable>
+        </Pressable>
+      </Modal>
     </Page>
   );
 }
@@ -363,6 +373,18 @@ const makeStyles = () =>
     alphaChip: { alignItems: 'center', gap: 4, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingVertical: 6, paddingHorizontal: 8 },
     alphaSwatch: { width: 22, height: 14, borderRadius: 3, backgroundColor: colors.surfaceHi },
     alphaTxt: { color: colors.muted, fontSize: 10 },
+    sheetWrap: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
+    sheet: { backgroundColor: colors.surfaceAlt, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: space.lg, gap: space.md },
+    sheetTitle: { color: colors.text, fontSize: font.heading, fontWeight: '700' },
+    sheetStep: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+    sheetNum: { color: colors.muted, fontSize: font.small, width: 14 },
+    sheetTxt: { flex: 1, color: colors.textDim, fontSize: font.body, lineHeight: leading.body },
+    sheetActions: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.xs },
+    sheetGhost: { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderHi, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 8 },
+    sheetGhostTxt: { color: colors.text, fontSize: font.small },
+    sheetDone: { backgroundColor: colors.accent, borderRadius: radius.pill, paddingHorizontal: space.lg, paddingVertical: 8 },
+    sheetDoneTxt: { color: colors.onAccent, fontSize: font.small, fontWeight: '700' },
+    sheetNote: { color: colors.muted, fontSize: font.tiny, lineHeight: leading.tiny },
     fallback: { backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: space.md, marginBottom: space.sm, gap: space.sm },
     fallbackTxt: { color: colors.textDim, fontSize: font.small, lineHeight: leading.small },
     fallbackBtn: { alignSelf: 'flex-start', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderHi, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 7 },

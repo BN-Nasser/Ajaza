@@ -21,4 +21,19 @@
     android:shadowDx="0"
     android:shadowDy="1"
      />
+
+  <TextView
+    android:id="@+id/w_empty"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="6dp"
+    android:visibility="gone"
+    android:textSize="11sp"
+    android:textColor="#9AA0AA"
+    android:maxLines="2"
+    android:includeFontPadding="false"
+    android:shadowColor="#CC000000"
+    android:shadowRadius="6"
+    android:shadowDx="0"
+    android:shadowDy="1" />
 </LinearLayout>

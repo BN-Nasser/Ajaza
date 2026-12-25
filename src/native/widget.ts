@@ -44,6 +44,9 @@ export interface WidgetPayload {
   nextLeaveDate: string;
   nextLeaveIn: number;
   nextLeaveProjected: boolean;
+  /** The plan's own first and last day, for the strip's two ends. */
+  planStart: string;
+  planEnd: string;
   /** Today, split for the date tile. */
   dateDay: string;
   dateMonth: string;
@@ -75,6 +78,8 @@ export function widgetPayload(plan: Plan, s: Settings, today: ISODate, lang: Lan
   const dayOfService = Math.min(Math.max(diffDays(s.startDate, today) + 1, 0), diffDays(s.startDate, s.endDate) + 1);
   const serviceDays = diffDays(s.startDate, s.endDate) + 1;
   const [dateDay, dateMonth, dateYear] = formatDate(today, lang).split(' ');
+  const planStart = formatDate(s.startDate, lang);
+  const planEnd = formatDate(s.endDate, lang);
   const nextLeave = plan.periods.find((p) => p.kind === 'leave' && p.start > today) ?? null;
   const nextLeaveIn = nextLeave ? diffDays(today, nextLeave.start) : 0;
   const nextLeaveProjected = nextLeave ? plan.periods.indexOf(nextLeave) >= plan.projectedFrom : false;
@@ -100,6 +105,8 @@ export function widgetPayload(plan: Plan, s: Settings, today: ISODate, lang: Lan
       nextLeaveDate: nextLeave ? formatDate(nextLeave.start, lang, false) : '',
       nextLeaveIn,
       nextLeaveProjected,
+      planStart,
+      planEnd,
       dateDay,
       dateMonth: dateMonth ?? '',
       dateYear: dateYear ?? today.slice(0, 4),
@@ -128,6 +135,8 @@ export function widgetPayload(plan: Plan, s: Settings, today: ISODate, lang: Lan
       nextLeaveDate: '',
       nextLeaveIn: 0,
       nextLeaveProjected: false,
+      planStart,
+      planEnd,
       dateDay,
       dateMonth: dateMonth ?? '',
       dateYear: dateYear ?? today.slice(0, 4),
@@ -163,6 +172,8 @@ export function widgetPayload(plan: Plan, s: Settings, today: ISODate, lang: Lan
     nextLeaveDate: nextLeave ? formatDate(nextLeave.start, lang, false) : '',
     nextLeaveIn,
     nextLeaveProjected,
+    planStart,
+    planEnd,
     dateDay,
     dateMonth,
     dateYear,

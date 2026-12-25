@@ -30,6 +30,9 @@ class WidgetDay(o: JSONObject) {
   val dateDay: String = o.optString("dateDay", "")
   val dateMonth: String = o.optString("dateMonth", "")
   val dateYear: String = o.optString("dateYear", "")
+  /** The plan's first and last day, written out, for the strip's two ends. */
+  val planStart: String = o.optString("planStart", "")
+  val planEnd: String = o.optString("planEnd", "")
   val kind: String = o.optString("kind", "none")
   val kindLbl: String = o.optString("kindLbl", "")
 }

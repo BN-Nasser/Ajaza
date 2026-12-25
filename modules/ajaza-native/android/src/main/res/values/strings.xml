@@ -22,4 +22,7 @@
   <string name="ajaza_widget_nextleave_desc">إمتى إجازتك الجاية</string>
   <string name="ajaza_widget_number_name">أجازة · الرقم فقط</string>
   <string name="ajaza_widget_number_desc">رقم واحد بس</string>
+  <string name="ajaza_empty_open">افتح التطبيق</string>
+  <string name="ajaza_empty_no_leave">مفيش إجازة جاية</string>
+  <string name="ajaza_empty_plan">الخطة لسه</string>
 </resources>
