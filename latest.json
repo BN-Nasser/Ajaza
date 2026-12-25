@@ -1,8 +1,8 @@
 {
-  "versionCode": 49,
-  "versionName": "0.8.9",
-  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.8.9/Ajaza-0.8.9.apk",
-  "sha256": "bcbc9547e8ec303f57e69631b4b596b11def042fbb907888f08c193c1944d3ab",
-  "size": 33347630,
-  "notes": "Ajaza 0.8.9 (build 49): the service record is corrected once on first launch - eight periods from 15 July to 3 January - with the old six kept and a way back in the log."
+  "versionCode": 50,
+  "versionName": "0.9.0",
+  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.9.0/Ajaza-0.9.0.apk",
+  "sha256": "88dcdddf2b080b4fb82dce12f0a5e1729a00eae208bedb409489cf9b4ce2f1be",
+  "size": 33349342,
+  "notes": "Ajaza 0.9.0 (build 50): the home screen widget carries its own 45 days and turns the page without the app running; the log restore is a two-way door."
 }
