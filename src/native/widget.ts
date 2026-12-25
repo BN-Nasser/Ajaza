@@ -51,13 +51,12 @@ export function widgetPayload(plan: Plan, s: Settings, today: ISODate, lang: Lan
   }
   const st = h.state;
   const isLeave = st.kind === 'leave';
-  const next = plan.periods.find((p) => p.start === st.changeOn);
   const sub =
     st.changeOn === null
       ? ''
-      : next?.kind === 'leave'
-        ? `${t(lang, 'widgetLeaveOn')} ${formatDate(st.changeOn, lang, false)}`
-        : `${t(lang, 'widgetBackOn')} ${formatDate(st.changeOn, lang, false)}`;
+      : isLeave
+        ? `${t(lang, 'widgetBackOn')} ${formatDate(st.changeOn, lang, false)}`
+        : `${t(lang, 'widgetLeaveOn')} ${formatDate(st.changeOn, lang, false)}`;
   return {
     title: `${t(lang, isLeave ? 'leave' : 'stay')} · ${num(st.dayNo, numerals)}/${num(st.length, numerals)}`,
     big: num(st.periodDaysLeft, numerals),

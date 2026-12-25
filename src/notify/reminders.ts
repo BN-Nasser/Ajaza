@@ -32,12 +32,15 @@ export function planReminders(data: AppData, plan: Plan, today: ISODate, lang: L
       if (i === 0) return;
       const prev = plan.periods[i - 1];
       if (!prev || prev.kind !== 'leave') return;
-      push(`s${i}2`, addDays(p.start, -2), t(lang, 'notifyStayIn2Title'), `${t(lang, 'notifyStayStarts')} ${formatDate(p.start, lang, false)}`);
+      // Two days before the return, which is the leave's last day rather than the stay's first.
+      // No separate "two days before you go back" here: with the return on the leave's last day,
+      // that would land on the same morning as the leave's own two-days-left reminder and say the
+      // same thing twice. The leave carries it, with the right date.
       push(`s${i}d`, p.start, t(lang, 'notifyStayStartTitle'), `${t(lang, 'stay')} · ${formatDate(p.start, lang, false)}`);
       return;
     }
     const last = p.end!;
-    const back = formatDate(addDays(last, 1), lang);
+    const back = formatDate(last, lang);
     push(`l${i}s`, p.start, t(lang, 'notifyLeaveStartTitle'), `${t(lang, 'leave')} · ${formatDate(p.start, lang, false)} ${t(lang, 'toLbl')} ${formatDate(last, lang, false)}`);
     push(`l${i}e2`, addDays(last, -2), t(lang, 'notifyLeaveEnd2Title'), `${t(lang, 'notifyReturnOn')} ${back}`);
     push(`l${i}e`, last, t(lang, 'notifyLeaveEndTitle'), `${t(lang, 'notifyReturnOn')} ${back}`);

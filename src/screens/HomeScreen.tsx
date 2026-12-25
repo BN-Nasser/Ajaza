@@ -7,7 +7,6 @@ import { useApp } from '../state/AppContext.tsx';
 import { useAlign, useNum, useStyles } from '../ui/common.tsx';
 import { Action, Ayah, Entry, Figure, Mark, Note, Page, SectionMark, Segmented, Signed, ltr, tabular } from '../ui/system.tsx';
 import { ServiceShape } from '../ui/shapes.tsx';
-import { ringTones } from '../theme/rings.ts';
 import { t } from '../i18n/strings.ts';
 import { formatDate, formatDateFull, todayISO } from '../format.ts';
 import { addDays, diffDays } from '../engine/dates.ts';
@@ -78,8 +77,9 @@ export function HomeScreen() {
   const selNet = sel ? netAdjustment(s, sel.period) : 0;
   const selLen = sel ? diffDays(sel.period.start, sel.period.end!) + 1 : 0;
   const arrowGlyph = ar ? '\u2190' : '\u2192';
-  // The two ring colours are measured apart rather than assumed apart; see theme/rings.ts.
-  const rings = ringTones(colors.bg, colors.text, colors.stay, colors.leave);
+  // The ring colours come from the palette: measured apart when the theme is in charge, and his
+  // own picks when he has set them. See theme/rings.ts.
+  const rings = { service: colors.ringService, stay: colors.stay, leave: colors.leave };
 
   // One line after reshaping a past period: what moved, and where the current period starts now.
   const pastShift = (index: number, days: number): string | null => {

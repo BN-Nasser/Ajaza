@@ -81,3 +81,22 @@ test('the page follows the palette, not the default one', () => {
   // and the ink is not a neutral white on a tinted ground
   assert.notEqual(sand.text, '#FFFFFF');
 });
+
+test('a ring colour of his own wins over the theme, and clearing it goes back', () => {
+  const base = { ...DEFAULT_APPEARANCE, palette: 'midnight' as const };
+  const fromTheme = paletteFor(base);
+  const picked = paletteFor({ ...base, rings: { stay: '#c54476', leave: '#2ecbec', service: '#F4F1E9' } });
+  assert.equal(picked.stay, '#c54476');
+  assert.equal(picked.leave, '#2ecbec');
+  assert.equal(picked.ringService, '#F4F1E9');
+  const back = paletteFor({ ...base, rings: {} });
+  assert.equal(back.stay, fromTheme.stay);
+  assert.equal(back.leave, fromTheme.leave);
+  assert.equal(back.ringService, fromTheme.ringService);
+});
+
+test('with only the period rings picked, the service ring is measured apart from them', () => {
+  const p = paletteFor({ ...DEFAULT_APPEARANCE, palette: 'midnight' as const, rings: { stay: '#fb93b4', leave: '#82cd81' } });
+  assert.ok(contrast(p.ringService, p.stay) >= 2.2, `service vs stay ${contrast(p.ringService, p.stay)}`);
+  assert.ok(contrast(p.ringService, p.leave) >= 2.2, `service vs leave ${contrast(p.ringService, p.leave)}`);
+});

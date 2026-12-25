@@ -1,4 +1,5 @@
 import { contrast, darken, inks, page, series, type Page, type PaletteName, type Series } from './palettes.ts';
+import { ringTones } from './rings.ts';
 
 export type { PaletteName };
 
@@ -7,6 +8,13 @@ export type Accent = 'paper' | 'amber' | 'teal' | 'blue';
 export type Scale = 's' | 'm' | 'l';
 /** How the service is drawn: the record band, a ring, a bare figure, an arc, a tally, a halo, a bezel or a sunburst. */
 export type Shape = 'band' | 'ring' | 'figure' | 'arc' | 'tally' | 'halo' | 'bezel' | 'sunburst';
+
+/** The three rings, when he wants them apart from the theme. Absent means the theme's own. */
+export interface RingPicks {
+  service?: string;
+  stay?: string;
+  leave?: string;
+}
 
 export interface Appearance {
   mode: Mode;
@@ -19,6 +27,12 @@ export interface Appearance {
    * lose it. Absent means the theme's own primary, which is what most themes should use.
    */
   overrides?: Partial<Record<PaletteName, Accent>>;
+  /**
+   * Colours for the three rings, kept once for the whole app rather than per theme: he is
+   * choosing a colour for himself, and the page is the same black under every theme, so a
+   * colour that reads on one theme reads the same on all of them.
+   */
+  rings?: RingPicks;
 }
 
 /** The palette a fresh install opens on. One line to change, and the tests follow it. */
@@ -86,10 +100,15 @@ export function paletteFor(app: Appearance): Record<string, string> {
   const ground: Page = inks[app.palette]?.[app.mode] ?? (app.mode === 'light' ? page.light : page.dark);
   const k = app.mode === 'light' ? 0.62 : 1;
   const tint = (hex: string) => (k === 1 ? hex : darken(hex, k));
+  const stay = tint(app.rings?.stay ?? s.stay);
+  const leave = tint(app.rings?.leave ?? s.leave);
   return {
     ...ground,
-    stay: tint(s.stay),
-    leave: tint(s.leave),
+    stay,
+    leave,
+    // The whole-service ring: his pick, or the page's ink measured apart from the two period
+    // colours so the three arcs never collapse into two.
+    ringService: app.rings?.service ? tint(app.rings.service) : ringTones(ground.bg, ground.text, stay, leave).service,
     ramadan: tint(s.ramadan),
     pass: tint(s.pass),
     // The theme decides the control colour now. The stored accent only still matters for the

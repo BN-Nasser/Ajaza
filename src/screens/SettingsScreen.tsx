@@ -7,6 +7,7 @@ import { orderForList } from '../quotes/pool.ts';
 import { t, type StringKey } from '../i18n/strings.ts';
 import { colors } from '../theme/colors.ts';
 import { accentChoices, ACCENTS, overrideFor, seriesFor, type Accent, type PaletteName, type Shape } from '../theme/appearance.ts';
+import { RING_COLOURS } from '../theme/ringPalette.ts';
 import { inks } from '../theme/palettes.ts';
 import { font, geo, leading, radius, space } from '../theme/tokens.ts';
 import { addDays, diffDays } from '../engine/dates.ts';
@@ -52,6 +53,7 @@ export function SettingsScreen({ initialTab }: { initialTab?: TabId } = {}) {
   const [draftPhrase, setDraftPhrase] = useState('');
   const [editPhrase, setEditPhrase] = useState<{ id: string; text: string } | null>(null);
   const [phraseMsg, setPhraseMsg] = useState<string | null>(null);
+  const [ringOpen, setRingOpen] = useState<'service' | 'stay' | 'leave' | null>(null);
   const [line, setLine] = useState('');
 
   useEffect(() => {
@@ -358,6 +360,65 @@ export function SettingsScreen({ initialTab }: { initialTab?: TabId } = {}) {
               );
             })}
           </View>
+
+          <SectionMark>{t(lang, 'ringsLbl')}</SectionMark>
+          <Note>{t(lang, 'ringsHint')}</Note>
+          {(['service', 'stay', 'leave'] as const).map((slot) => {
+            const cur = slot === 'service' ? colors.ringService : slot === 'stay' ? colors.stay : colors.leave;
+            const fromTheme = !appearance.rings?.[slot];
+            const open = ringOpen === slot;
+            const nameKey = slot === 'service' ? 'ringService' : slot === 'stay' ? 'ringStay' : 'ringLeave';
+            return (
+              <View key={slot}>
+                <Pressable
+                  onPress={() => setRingOpen(open ? null : slot)}
+                  style={({ pressed }) => [s.ringRow, pressed ? { opacity: 0.6 } : null]}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open }}
+                  accessibilityLabel={t(lang, nameKey)}
+                  testID={`ring-${slot}`}
+                >
+                  <View style={[s.ringDot, { backgroundColor: cur }]} />
+                  <Text style={s.ringName}>{t(lang, nameKey)}</Text>
+                  <Text style={s.ringVal}>{fromTheme ? t(lang, 'ringFromTheme') : cur.toUpperCase()}</Text>
+                  <Icon name={open ? 'chevDown' : 'chevLeft'} color={colors.muted} size={16} strokeWidth={2} />
+                </Pressable>
+                {open ? (
+                  <View style={s.ringGridWrap}>
+                    <Pressable
+                      onPress={() => app.setRing(slot, null)}
+                      style={[s.ringThemeChip, fromTheme ? { borderColor: colors.text } : null]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: fromTheme }}
+                      testID={`ring-${slot}-theme`}
+                    >
+                      <Text style={[s.ringThemeText, fromTheme ? { color: colors.text } : null]}>{t(lang, 'ringFromTheme')}</Text>
+                    </Pressable>
+                    <View style={s.ringGrid}>
+                      {RING_COLOURS.map((c) => {
+                        const on = (appearance.rings?.[slot] ?? '').toLowerCase() === c.toLowerCase();
+                        return (
+                          <Pressable
+                            key={c}
+                            onPress={() => app.setRing(slot, c)}
+                            style={[s.ringSwatchWrap, on ? { borderColor: colors.text } : null]}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: on }}
+                            accessibilityLabel={c.toUpperCase()}
+                            testID={`ring-${slot}-${c.slice(1)}`}
+                          >
+                            <View style={[s.ringSwatch, { backgroundColor: c }]}>
+                              {on ? <Icon name="check" color="#08090B" size={12} strokeWidth={3} /> : null}
+                            </View>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
 
           <SectionMark>{t(lang, 'numerals')}</SectionMark>
           <View style={s.pad}>
@@ -710,6 +771,16 @@ const makeStyles = () =>
     iconBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
     ovChip: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: space.sm, height: 34, borderRadius: radius.sm, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: colors.surfaceAlt },
     ovDot: { width: 12, height: 12, borderRadius: 3 },
+    ringRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, paddingHorizontal: space.lg },
+    ringDot: { width: 16, height: 16, borderRadius: 8 },
+    ringName: { flex: 1, color: colors.text, fontSize: font.label, lineHeight: leading.label },
+    ringVal: { color: colors.muted, fontSize: font.tiny, lineHeight: leading.tiny },
+    ringGridWrap: { paddingHorizontal: space.lg, paddingBottom: space.md },
+    ringThemeChip: { alignSelf: 'flex-start', borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: space.md, paddingVertical: 6, marginBottom: space.sm },
+    ringThemeText: { color: colors.muted, fontSize: font.tiny, lineHeight: leading.tiny },
+    ringGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    ringSwatchWrap: { borderWidth: 1, borderColor: 'transparent', borderRadius: 12, padding: 2 },
+    ringSwatch: { width: 32, height: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
     ovText: { color: colors.muted, fontSize: font.small, lineHeight: leading.small, fontWeight: '700' },
     swatchWrap: { padding: 3, borderRadius: radius.sm, borderWidth: 1.5, borderColor: 'transparent' },
     swatch: { width: 30, height: 30, borderRadius: radius.xs, alignItems: 'center', justifyContent: 'center' },

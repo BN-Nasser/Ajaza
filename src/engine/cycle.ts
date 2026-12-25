@@ -95,7 +95,8 @@ export function buildPlan(s: Settings, logged: Period[]): Plan {
     projectedFrom,
     leavesTaken: taken,
     leavesRemaining: leaves.length - taken,
-    lastReturn: lastLeave ? addDays(lastLeave.end!, 1) : null,
+    // The return happens on the leave's own last day, not the morning after it.
+    lastReturn: lastLeave ? lastLeave.end! : null,
     fits: diffDays(finalDay, s.endDate) >= 0,
     daysGained: diffDays(finalDay, s.endDate),
   };

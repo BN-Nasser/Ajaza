@@ -18,7 +18,7 @@ test('default plan matches the expected numbers', () => {
   assert.equal(leaves[0].start, '2026-12-18');
   assert.equal(leaves[8].start, '2027-08-15');
   assert.equal(leaves[8].end, '2027-08-29');
-  assert.equal(p.lastReturn, '2027-08-30');
+  assert.equal(p.lastReturn, '2027-08-29');
   assert.equal(p.periods.at(-1)!.end, '2027-09-01');
   assert.equal(p.leavesRemaining, 9);
   assert.equal(p.daysGained, 0);

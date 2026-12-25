@@ -39,6 +39,10 @@ export function homeSummary(plan: Plan, s: Settings, today: ISODate): HomeSummar
   const next = plan.periods[i + 1];
   const dayNo = diffDays(p.start, today) + 1;
   const length = diffDays(p.start, p.end!) + 1;
+  // Going back to the unit happens on the leave's own last day, not the morning after it. From a
+  // stay, what he is counting to is the leave starting, which is the next period's first day.
+  const changeOn = p.kind === 'leave' ? p.end! : next ? next.start : null;
+  const changeIn = changeOn ? diffDays(today, changeOn) : null;
   return {
     daysLeft,
     progress,
@@ -49,8 +53,8 @@ export function homeSummary(plan: Plan, s: Settings, today: ISODate): HomeSummar
       length,
       periodProgress: length > 0 ? dayNo / length : 0,
       periodDaysLeft: Math.max(length - dayNo, 0),
-      changeIn: next ? diffDays(today, next.start) : null,
-      changeOn: next ? next.start : null,
+      changeIn,
+      changeOn,
       projected: i >= plan.projectedFrom,
     },
   };

@@ -15,7 +15,7 @@ test('the widget shows the period he is in, days left in it, and what comes next
   assert.equal(w.title, 'إجازة · 8/15');
   assert.equal(w.big, '7');
   assert.equal(w.unit, 'يوم فاضل');
-  assert.match(w.sub, /^الرجوع 2 يناير$/);
+  assert.match(w.sub, /^الرجوع 1 يناير$/);
   assert.match(w.foot, /^باقي من الخدمة · /);
 });
 

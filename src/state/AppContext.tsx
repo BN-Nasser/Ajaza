@@ -84,6 +84,8 @@ interface Ctx {
   setScale(scale: Scale): void;
   setShape(shape: Shape): void;
   setPalette(palette: PaletteName): void;
+  /** A ring colour of his own, or null to go back to the theme's. */
+  setRing(slot: 'service' | 'stay' | 'leave', colour: string | null): void;
   setCurrentEnd(day: string): EditNoteResult;
   extendPrev(days: number): boolean;
   renamePeriodAt(index: number, name: string): boolean;
@@ -335,7 +337,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { ok: true as const, note: r.note };
       },
       appearance,
-      themeKey: `${appearance.mode}|${appearance.accent}|${appearance.scale}|${appearance.palette}`,
+      themeKey: `${appearance.mode}|${appearance.accent}|${appearance.scale}|${appearance.palette}|${appearance.rings?.service ?? ''}${appearance.rings?.stay ?? ''}${appearance.rings?.leave ?? ''}`,
       setMode: (mode) => commit({ ...data, appearance: { ...appearance, mode } }, false),
       setAccent: (accent) => commit({ ...data, appearance: { ...appearance, accent } }, false),
       setAccentOverride: (accent) => {
@@ -347,6 +349,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setScale: (scale) => commit({ ...data, appearance: { ...appearance, scale } }, false),
       setShape: (shape) => commit({ ...data, appearance: { ...appearance, shape } }, false),
       setPalette: (palette) => commit({ ...data, appearance: { ...appearance, palette } }, false),
+      setRing: (slot, colour) => {
+        const rings = { ...(appearance.rings ?? {}) };
+        if (colour) rings[slot] = colour;
+        else delete rings[slot];
+        commit({ ...data, appearance: { ...appearance, rings } }, false);
+      },
       switchKind: (index, kind) => {
         if (!data.settings) return null;
         const r = setPeriodKind(data.settings, data.log, index, kind);
