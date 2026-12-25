@@ -1,8 +1,8 @@
 {
-  "versionCode": 59,
-  "versionName": "0.9.9",
-  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.9.9/Ajaza-0.9.9.apk",
-  "sha256": "745094b2773497f720b25cba782c3a6b728b0d1c9e40fc483239f87e71f717fd",
-  "size": 33425964,
-  "notes": "Ajaza 0.9.9 (build 59): the ring widget can be added again - no launcher-side view resize inside the widget, and the draw is wrapped; ضيف shows the steps and a picker button; every layout carries a hidden placeholder line."
+  "versionCode": 60,
+  "versionName": "0.9.10",
+  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.9.10/Ajaza-0.9.10.apk",
+  "sha256": "f1808f8992ea17be5cbd1a6968dacada6b32d5b41b4eaad4a8efc75756211c37",
+  "size": 33426968,
+  "notes": "Ajaza 0.9.10 (build 60): تاريخ اليوم in words, a tick at today on الشريط الرفيع, and متوقعة instead of an ellipsis on إجازتي الجاية."
 }
