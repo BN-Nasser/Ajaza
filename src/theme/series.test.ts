@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { contrast, distance, inks, series } from './palettes.ts';
 import { customPair, DEFAULT_APPEARANCE, paletteFor, withDefaults, type Accent, type Shape } from './appearance.ts';
 import { SHAPES, tallyBlocks } from '../ui/shapeModel.ts';
+import { periodsApart } from './rings.ts';
 
 /** Two meanings that are closer than this cannot be told apart at a glance on a phone. */
 const APART = 40;
@@ -95,16 +96,26 @@ test('a ring colour of his own wins over the theme, and clearing it goes back', 
   assert.equal(back.ringService, fromTheme.ringService);
 });
 
-test('with only the period rings picked, the service ring is measured apart from them', () => {
-  const p = paletteFor({ ...DEFAULT_APPEARANCE, palette: 'midnight' as const, rings: { stay: '#fb93b4', leave: '#82cd81' } });
-  assert.ok(contrast(p.ringService, p.stay) >= 2.2, `service vs stay ${contrast(p.ringService, p.stay)}`);
-  assert.ok(contrast(p.ringService, p.leave) >= 2.2, `service vs leave ${contrast(p.ringService, p.leave)}`);
+test('the three ring colours stand on their own: picking one never moves the others', () => {
+  const base = { ...DEFAULT_APPEARANCE, palette: 'midnight' as const };
+  const theme = paletteFor(base);
+  const serviceOnly = paletteFor({ ...base, rings: { service: '#F4F1E9' } });
+  assert.equal(serviceOnly.stay, theme.stay);
+  assert.equal(serviceOnly.leave, theme.leave);
+  const stayOnly = paletteFor({ ...base, rings: { stay: '#fb93b4' } });
+  assert.equal(stayOnly.ringService, theme.ringService);
+  assert.equal(stayOnly.leave, theme.leave);
+  const leaveOnly = paletteFor({ ...base, rings: { leave: '#82cd81' } });
+  assert.equal(leaveOnly.ringService, theme.ringService);
+  assert.equal(leaveOnly.stay, theme.stay);
 });
 
 test('the two period colours are told apart before he picks anything', () => {
-  for (const key of ['midnight', 'emerald', 'gold', 'slate'] as const) {
+  for (const key of ['midnight', 'emerald', 'gold', 'slate', 'rose', 'arctic', 'graphite', 'teal', 'galaxy', 'indigo', 'mono'] as const) {
     const p = paletteFor({ ...DEFAULT_APPEARANCE, palette: key });
-    assert.ok(contrast(p.stay, p.leave) >= 2, `${key}: ${contrast(p.stay, p.leave)}`);
+    // Contrast alone let two pinks through; the pair has to be a different colour, not a shade.
+    assert.ok(periodsApart(p.stay, p.leave), `${key}: ${p.stay} and ${p.leave} are one family`);
+    assert.ok(contrast(p.leave, inks[key].dark.bg) >= 2.6, `${key}: leave on the page`);
   }
   // His own pick is his: it is not moved.
   const picked = paletteFor({ ...DEFAULT_APPEARANCE, palette: 'midnight', rings: { stay: '#c54476', leave: '#fb93b4' } });

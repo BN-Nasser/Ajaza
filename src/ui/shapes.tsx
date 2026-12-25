@@ -58,7 +58,7 @@ export function ServiceShape({ shape, periods, today, progress, compact, rule, h
     );
   }
   if (shape === 'arc') return <Dial progress={pct} compact={compact} sweep={270} tone={tone} label={label} />;
-  if (shape === 'halo') return <Halo periods={periods} today={today} progress={pct} compact={compact} tone={tone} label={label} />;
+  if (shape === 'halo') return <Halo periods={periods} today={today} progress={pct} compact={compact} tone={tone} label={label} rings={rings} />;
   if (shape === 'bezel') return <Bezel progress={pct} compact={compact} tone={tone} label={label} />;
   if (shape === 'sunburst') return <Sunburst periods={periods} today={today} progress={pct} compact={compact} tone={tone} label={label} />;
   return <View style={s.figure}>{rule || compact ? <View style={s.figureRule} /> : null}</View>;
@@ -158,6 +158,7 @@ function Halo({
   compact,
   tone,
   label,
+  rings,
 }: {
   periods: Segment[];
   today: string;
@@ -165,6 +166,7 @@ function Halo({
   compact?: boolean;
   tone?: string;
   label?: string;
+  rings?: { service: string; stay: string; leave: string };
 }) {
   const n = useNum();
   const size = compact ? 38 : 176;
@@ -188,7 +190,7 @@ function Halo({
           cx={cx}
           cy={cy}
           r={rOuter}
-          stroke={colors.stay}
+          stroke={rings?.service ?? colors.ringService}
           strokeWidth={outer}
           strokeLinecap="round"
           fill="none"
@@ -200,7 +202,13 @@ function Halo({
           cx={cx}
           cy={cy}
           r={rInner}
-          stroke={tone ?? colors.leave}
+          stroke={
+            current
+              ? current.kind === 'leave'
+                ? rings?.leave ?? colors.leave
+                : rings?.stay ?? colors.stay
+              : tone ?? colors.muted
+          }
           strokeWidth={inner}
           strokeLinecap="round"
           fill="none"

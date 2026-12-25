@@ -100,17 +100,22 @@ export function paletteFor(app: Appearance): Record<string, string> {
   const ground: Page = inks[app.palette]?.[app.mode] ?? (app.mode === 'light' ? page.light : page.dark);
   const k = app.mode === 'light' ? 0.62 : 1;
   const tint = (hex: string) => (k === 1 ? hex : darken(hex, k));
-  const stay = tint(app.rings?.stay ?? s.stay);
-  // A leave colour he chose is his; the one a theme hands over is moved just far enough from the
-  // stay colour that the two read as two at legend size.
-  const leave = app.rings?.leave ? tint(app.rings.leave) : tint(separatePeriod(ground.bg, stay, s.leave));
+  // The three ring colours are independent: each one is the theme's own value, or his pick for
+  // that slot, and never a function of the other two. Picking the service colour cannot move the
+  // period colours, and picking one period colour cannot move the other one or the service.
+  const themeStay = tint(s.stay);
+  const themeLeave = tint(separatePeriod(ground.bg, themeStay, s.leave, ground.text));
+  const stay = app.rings?.stay ? tint(app.rings.stay) : themeStay;
+  const leave = app.rings?.leave ? tint(app.rings.leave) : themeLeave;
   return {
     ...ground,
     stay,
     leave,
-    // The whole-service ring: his pick, or the page's ink measured apart from the two period
-    // colours so the three arcs never collapse into two.
-    ringService: app.rings?.service ? tint(app.rings.service) : ringTones(ground.bg, ground.text, stay, leave).service,
+    // The whole-service ring: his pick, or the page's ink measured apart from the theme's two
+    // period colours so the three arcs never collapse into two.
+    ringService: app.rings?.service
+      ? tint(app.rings.service)
+      : ringTones(ground.bg, ground.text, themeStay, themeLeave).service,
     ramadan: tint(s.ramadan),
     pass: tint(s.pass),
     // The theme decides the control colour now. The stored accent only still matters for the

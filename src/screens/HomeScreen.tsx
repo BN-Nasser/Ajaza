@@ -18,6 +18,8 @@ import { Icon } from '../ui/Icon.tsx';
 import { usePickDate } from '../ui/DateSheet.tsx';
 import { UpdateScreen } from './UpdateScreen.tsx';
 import { PeriodPager } from './PeriodPager.tsx';
+import { UpdateCard } from '../ui/UpdateCard.tsx';
+import { shouldOfferUpdate } from '../update/offer.ts';
 import { SURAH_AR, SURAH_EN } from '../quotes/surahs.ts';
 import { ramadanAround } from '../calendar/ramadan.ts';
 import { planSummary } from '../share/summary.ts';
@@ -30,7 +32,7 @@ export function HomeScreen() {
   const s2 = useStyles(makeStyles);
   const {
     lang, plan, data, current, adjust, resetPeriod, appearance,
-    setPeriodDates, setPeriodNoteAt, switchKind, updater: up, boundary, acceptBoundary, setTab,
+    setPeriodDates, setPeriodNoteAt, switchKind, updater: up, boundary, acceptBoundary, setTab, dismissUpdate,
   } = useApp();
   const [pick, setPick] = useState<number | null>(null);
   const [dateMsg, setDateMsg] = useState<string | null>(null);
@@ -141,6 +143,18 @@ export function HomeScreen() {
           ornament={q.kind === 'verse'}
           source={q.kind === 'verse' ? `${t(lang, 'surah')} ${surah} ${refLabel(digits(q.ref))}` : undefined}
         />
+
+        {/* A new version says so here, once, without waiting to be asked for. */}
+        {up.info && shouldOfferUpdate(up.state, up.info.versionCode, data.updateSeenV) ? (
+          <UpdateCard
+            info={up.info}
+            state={up.state}
+            progress={up.progress}
+            lang={lang}
+            onInstall={() => void up.install()}
+            onDismiss={() => dismissUpdate(up.info!.versionCode)}
+          />
+        ) : null}
 
         {/* The state he is in, today's date, and the two things that leave the screen. */}
         <View style={s2.stateRow}>
@@ -256,16 +270,16 @@ export function HomeScreen() {
             progress={h.progress}
             height={10}
             tone={stateTone}
-            rings={appearance.shape === 'ring' ? rings : undefined}
+            rings={rings}
                 label={t(lang, 'svcProgressLbl')}
               />
             </Pressable>
           </View>
-          {/* The key to the rings: a square in each colour, with its reading beside it. All three
-              are here all the time, so the two period colours can be compared even when only one of
-              them is the period he is in - that one carries a percentage, the other carries none. */}
-          {appearance.shape === 'ring' ? (
-            <View style={s2.legend}>
+          {/* The key: a square in each colour with its reading beside it, under every shape, not
+              only under the rings. All three are here all the time, so the two period colours can
+              be compared even when only one of them is the period he is in - that one carries a
+              percentage, the other carries none. */}
+          <View style={s2.legend}>
               <View style={s2.legendItem}>
                 <View style={[s2.legendSwatch, { backgroundColor: rings.service }]} />
                 <Text style={s2.legendLbl}>{t(lang, 'serviceLbl')}</Text>
@@ -282,8 +296,7 @@ export function HomeScreen() {
                   ) : null}
                 </View>
               ))}
-            </View>
-          ) : null}
+          </View>
           {peek !== null && plan.periods[peek] ? (
             <View style={s2.peek}>
               <Text style={s2.peekName}>{plan.periods[peek].name ?? `${t(lang, plan.periods[peek].kind)} ${digits(peek + 1)}`}</Text>

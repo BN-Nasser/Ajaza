@@ -39,6 +39,8 @@ export interface AppData {
   backupDir?: string;
   /** Which record corrections have been written, so none of them runs twice. */
   recordV?: number;
+  /** The last published build he has been shown the update card for, so it appears once. */
+  updateSeenV?: number;
   /** The record as it stood before the last correction, so he can go back to it. */
   recordBackup?: { startDate: ISODate; log: Period[]; at: ISODate };
   /** The settings tab he was last on, so settings opens where he left it. */

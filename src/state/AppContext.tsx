@@ -88,6 +88,8 @@ interface Ctx {
   setPalette(palette: PaletteName): void;
   /** A ring colour of his own, or null to go back to the theme's. */
   setRing(slot: 'service' | 'stay' | 'leave', colour: string | null): void;
+  /** Remember that he has seen the update card for this build. */
+  dismissUpdate(code: number): void;
   /** Rewrite the chain from the lengths he typed, in one write. False when the log cannot be rebuilt. */
   applyRebuild(lengths: number[], firstKind: 'stay' | 'leave', names: (string | undefined)[]): boolean;
   /** Put back the record as it stood before the correction. */
@@ -381,6 +383,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         commit({ ...data, log: next });
         return true;
       },
+      dismissUpdate: (code) => commit({ ...data, updateSeenV: code }, false),
       setRing: (slot, colour) => {
         const rings = { ...(appearance.rings ?? {}) };
         if (colour) rings[slot] = colour;

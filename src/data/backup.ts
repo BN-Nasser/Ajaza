@@ -62,6 +62,7 @@ export function parseBackup(text: string): ParseResult {
   if (backupAt) data.backupAt = backupAt;
   if (appearanceV !== undefined) data.appearanceV = appearanceV;
   if (Number.isInteger(r.recordV)) data.recordV = r.recordV as number;
+  if (Number.isInteger(r.updateSeenV)) data.updateSeenV = r.updateSeenV as number;
   const rb = r.recordBackup as Record<string, unknown> | undefined;
   if (rb && typeof rb === 'object' && typeof rb.startDate === 'string' && isISODate(rb.startDate) && Array.isArray(rb.log)) {
     const oldLog = validateLog(rb.log as Period[]).length ? null : (rb.log as Period[]);
