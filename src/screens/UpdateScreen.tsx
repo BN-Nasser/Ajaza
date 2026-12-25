@@ -202,6 +202,8 @@ export function UpdateScreen({ visible, onClose }: { visible: boolean; onClose()
                           ? t(lang, 'wrongApp')
                           : up.reason === 'older'
                             ? t(lang, 'olderFile')
+                            : up.reason === 'same'
+                              ? t(lang, 'sameFile')
                             : t(lang, 'updateErr')}
                   </Text>
                   <View style={{ marginTop: 10 }}>
@@ -217,6 +219,14 @@ export function UpdateScreen({ visible, onClose }: { visible: boolean; onClose()
               <Text style={[s.tiny, a]}>{t(lang, 'otaUnsupported')}</Text>
             </Card>
           ) : null}
+
+          {/* Two numbers, side by side: what the phone reports it has, and what the manifest
+              advertises. A report like "it offered me an older release" is settled from here. */}
+          <Text style={[s.tiny, a, { marginTop: 10 }]}>
+            {`${t(lang, 'installedLbl')} ${n(up.installedCode)} · ${t(lang, 'publishedLbl')} ${
+              up.publishedCode === null ? t(lang, 'unknownLbl') : n(up.publishedCode)
+            }`}
+          </Text>
 
           <View style={s.footer}>
             <Text style={[s.tiny, a]}>

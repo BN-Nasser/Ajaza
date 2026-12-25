@@ -163,10 +163,17 @@ object Updater {
       apk.delete()
       return Result(false, "signer", false, null)
     }
+    // `versionCode` is what Android has installed, not what the manifest advertises. Older is a
+    // downgrade and is refused; equal is the same build and is refused with its own reason, so the
+    // screen can say "you are already on this one" instead of claiming the file is older.
     val incomingCode = versionCodeOf(context, apk.absolutePath) ?: 0L
-    if (incomingCode <= versionCode) {
+    if (incomingCode < versionCode) {
       apk.delete()
       return Result(false, "older", false, null)
+    }
+    if (incomingCode == versionCode) {
+      apk.delete()
+      return Result(false, "same", false, null)
     }
 
     onPhase(PHASE_INSTALL)

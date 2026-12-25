@@ -1,3 +1,4 @@
+import { ltr } from '../format.ts';
 import { type ISODate } from '../engine/dates.ts';
 import type { Kind } from '../engine/cycle.ts';
 
@@ -170,7 +171,7 @@ export function parseHistory(text: string, opts: ParseOptions = {}): ParseResult
         }
       }
       if (!validDate(year, t.month, t.day)) {
-        lines.push({ line: lineNo, raw: trimmed, kind, error: `التاريخ ${t.day}/${t.month} مش موجود في الشهر ده.` });
+        lines.push({ line: lineNo, raw: trimmed, kind, error: `التاريخ ${ltr(`${t.day}/${t.month}`)} مش موجود في الشهر ده.` });
         return;
       }
       resolved.push(iso(year, t.month, t.day));

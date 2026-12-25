@@ -8,7 +8,7 @@ import { useAlign, useNum, useStyles } from '../ui/common.tsx';
 import { Action, Ayah, Entry, Figure, Mark, Note, Page, SectionMark, Segmented, Signed, ltr, tabular } from '../ui/system.tsx';
 import { ServiceShape } from '../ui/shapes.tsx';
 import { t } from '../i18n/strings.ts';
-import { formatDate, formatDateFull, todayISO } from '../format.ts';
+import { formatDate, formatDateFull, refLabel, todayISO } from '../format.ts';
 import { addDays, diffDays } from '../engine/dates.ts';
 import { homeSummary } from '../home.ts';
 import { finishedPeriods, netAdjustment } from '../engine/history.ts';
@@ -139,7 +139,7 @@ export function HomeScreen() {
           top
           text={q.text}
           ornament={q.kind === 'verse'}
-          source={q.kind === 'verse' ? `${t(lang, 'surah')} ${surah} ${digits(q.ref)}` : undefined}
+          source={q.kind === 'verse' ? `${t(lang, 'surah')} ${surah} ${refLabel(digits(q.ref))}` : undefined}
         />
 
         {/* The state he is in, today's date, and the two things that leave the screen. */}

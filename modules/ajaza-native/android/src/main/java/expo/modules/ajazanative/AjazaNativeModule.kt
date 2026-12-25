@@ -47,6 +47,16 @@ class AjazaNativeModule : Module() {
       )
     }
 
+    /**
+     * The version code Android has installed. An over-the-air bundle can be older than the APK
+     * under it, so the update check compares the manifest against this, never against the
+     * version constant compiled into the bundle.
+     */
+    Function("installedVersionCode") {
+      val info = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode.toDouble() else info.versionCode.toDouble()
+    }
+
     // The home screen widget is a native view, so the app hands it a small
     // snapshot of the plan and the widget draws it. Everything it shows is
     // computed in TypeScript; this only stores it and asks launchers to redraw.

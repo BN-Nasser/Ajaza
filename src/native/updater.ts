@@ -15,6 +15,8 @@ interface ProgressEvent {
 
 interface UpdaterApi {
   installUpdate(url: string, sha256: string, versionCode: number, fileName: string): Promise<NativeUpdateResult>;
+  /** The version code Android has installed, which is not always the one this bundle was built with. */
+  installedVersionCode?(): number;
   addListener(event: 'onUpdateProgress', listener: (e: ProgressEvent) => void): EventSubscription;
 }
 
@@ -31,6 +33,19 @@ const api = load();
 /** True when the native updater is in this build. An OTA that lands before the next APK is not. */
 export function hasNativeUpdater(): boolean {
   return api !== null && typeof api.installUpdate === 'function';
+}
+
+/**
+ * The version Android has installed. An over-the-air bundle can be older than the APK under it,
+ * so the version this app *is* comes from the package manager, not from the bundle's constant.
+ */
+export function installedVersionCode(): number | null {
+  try {
+    const v = api?.installedVersionCode?.();
+    return typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : null;
+  } catch {
+    return null;
+  }
 }
 
 

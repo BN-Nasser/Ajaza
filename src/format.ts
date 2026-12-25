@@ -4,6 +4,12 @@ import type { ISODate } from './engine/dates.ts';
 const AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/** A run that must read left to right inside a right-to-left line: a number pair, a reference, a fraction. */
+export const ltr = (s: string) => `\u202A${s}\u202C`;
+
+/** A surah:ayah reference, kept left to right so its two numbers cannot swap in an Arabic line. */
+export const refLabel = (ref: string) => ltr(ref);
+
 export function formatDate(d: ISODate, lang: Lang, withYear = true): string {
   const [y, m, day] = d.split('-').map(Number);
   const month = (lang === 'ar' ? AR : EN)[m - 1];

@@ -2,7 +2,7 @@ import type { ISODate } from '../engine/dates.ts';
 import type { Plan } from '../engine/cycle.ts';
 import type { Settings } from '../engine/cycle.ts';
 import { homeSummary } from '../home.ts';
-import { formatDate } from '../format.ts';
+import { formatDate, ltr } from '../format.ts';
 import { num } from '../num.ts';
 import { t } from '../i18n/strings.ts';
 import type { Lang, Numerals } from '../data/types.ts';
@@ -58,7 +58,7 @@ export function widgetPayload(plan: Plan, s: Settings, today: ISODate, lang: Lan
         ? `${t(lang, 'widgetBackOn')} ${formatDate(st.changeOn, lang, false)}`
         : `${t(lang, 'widgetLeaveOn')} ${formatDate(st.changeOn, lang, false)}`;
   return {
-    title: `${t(lang, isLeave ? 'leave' : 'stay')} · ${num(st.dayNo, numerals)}/${num(st.length, numerals)}`,
+    title: `${t(lang, isLeave ? 'leave' : 'stay')} · ${ltr(`${num(st.dayNo, numerals)}/${num(st.length, numerals)}`)}`,
     big: num(st.periodDaysLeft, numerals),
     unit: t(lang, 'daysLeftUnit'),
     sub,

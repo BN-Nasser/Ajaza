@@ -5,7 +5,7 @@ import { androidPlatform, startApkDownload, type ResumableDownload } from './pla
 import { fetchLatest, isNewer, type UpdateInfo } from './check.ts';
 import { otaApply, otaCheck, otaFetch, otaStatus, type OtaCheck, type OtaStatus } from './ota.ts';
 import { speedEta, type ProgressSample } from './eta.ts';
-import { hasNativeUpdater, installUpdateNative } from '../native/updater.ts';
+import { hasNativeUpdater, installUpdateNative, installedVersionCode } from '../native/updater.ts';
 import { shouldUseNative } from './choice.ts';
 import { MANIFEST_URL, VERSION_CODE } from '../version.ts';
 
@@ -46,8 +46,11 @@ export function useUpdater(autoCheck = true) {
   const [checkedAt, setCheckedAt] = useState(0);
   /** How long each step of the last APK update took, in milliseconds. Measured, not estimated. */
   const [timings, setTimings] = useState<{ download: number; verify: number; install: number } | null>(null);
-  const [reason, setReason] = useState<'noChecksum' | 'size' | 'download' | 'checksum' | 'install' | 'package' | 'signer' | 'older' | null>(null);
+  const [reason, setReason] = useState<'noChecksum' | 'size' | 'download' | 'checksum' | 'install' | 'package' | 'signer' | 'older' | 'same' | null>(null);
 
+  // What is actually installed, not what this bundle was built as: an OTA can land on an APK
+  // that is newer than the JS inside it, and comparing against the bundle offers a downgrade.
+  const installed = useRef<number>(installedVersionCode() ?? VERSION_CODE);
   const lastCheck = useRef(0);
   const samples = useRef<ProgressSample[]>([]);
   const handle = useRef<ResumableDownload | null>(null);
@@ -68,7 +71,7 @@ export function useUpdater(autoCheck = true) {
       setLane('ota');
       return setState('otaAvailable');
     }
-    if (latest && isNewer(latest, VERSION_CODE)) {
+    if (latest && isNewer(latest, installed.current)) {
       setLane('apk');
       return setState('available');
     }
@@ -105,7 +108,7 @@ export function useUpdater(autoCheck = true) {
       setState(ok ? 'otaReady' : 'error');
       return;
     }
-    if (!info || !isNewer(info, VERSION_CODE)) return;
+    if (!info || !isNewer(info, installed.current)) return;
     resetProgress();
     setReason(null);
     setState('downloading');
@@ -118,7 +121,7 @@ export function useUpdater(autoCheck = true) {
     let tDownload = 0;
     if (shouldUseNative(hasNativeUpdater(), info.sha256) && info.sha256) {
       try {
-        const r = await installUpdateNative(info.apkUrl, info.sha256, info.versionCode, name, (e) => {
+        const r = await installUpdateNative(info.apkUrl, info.sha256, installed.current, name, (e) => {
           if (e.phase === 'download') {
             const now = Date.now();
             samples.current = [...samples.current.slice(-40), { t: now, bytes: e.written }];
@@ -142,7 +145,11 @@ export function useUpdater(autoCheck = true) {
           setReason('install');
           return setState('needPermission');
         }
-        setReason(r.reason === 'checksum' || r.reason === 'package' || r.reason === 'signer' || r.reason === 'older' ? r.reason : 'download');
+        setReason(
+          r.reason === 'checksum' || r.reason === 'package' || r.reason === 'signer' || r.reason === 'older' || r.reason === 'same'
+            ? r.reason
+            : 'download',
+        );
         return setState('error');
       } catch {
         setReason('download');
@@ -210,6 +217,9 @@ export function useUpdater(autoCheck = true) {
     state,
     lane,
     info,
+    /** What the package manager says is installed, and what the published manifest says. */
+    installedCode: installed.current,
+    publishedCode: info?.versionCode ?? null,
     timings,
     ota,
     status,

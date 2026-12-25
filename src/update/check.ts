@@ -44,12 +44,23 @@ export async function fetchUpdate(
 }
 
 /** Latest published version, newer or not. Null when it cannot be read. */
+/**
+ * The manifest URL with a stamp that makes it a different URL every time. raw.githubusercontent
+ * serves it with a five-minute cache, so without this an app can be told about a release that has
+ * already been superseded - and, worse, can be offered a build older than the one installed.
+ */
+export function freshManifestUrl(url: string, stamp: number = Date.now()): string {
+  return `${url}${url.includes('?') ? '&' : '?'}t=${stamp}`;
+}
+
+const noStore = { cache: 'no-store' as const, headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } };
+
 export async function fetchLatest(
   url: string,
-  fetcher: (u: string) => Promise<{ ok: boolean; json(): Promise<unknown> }> = fetch as never,
+  fetcher: (u: string) => Promise<{ ok: boolean; json(): Promise<unknown> }> = ((u: string) => fetch(u, noStore)) as never,
 ): Promise<UpdateInfo | null> {
   try {
-    const res = await fetcher(url);
+    const res = await fetcher(freshManifestUrl(url));
     return res.ok ? parseManifest(await res.json()) : null;
   } catch {
     return null;
