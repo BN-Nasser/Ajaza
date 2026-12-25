@@ -1,8 +1,8 @@
 {
-  "versionCode": 50,
-  "versionName": "0.9.0",
-  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.9.0/Ajaza-0.9.0.apk",
-  "sha256": "88dcdddf2b080b4fb82dce12f0a5e1729a00eae208bedb409489cf9b4ce2f1be",
-  "size": 33349342,
-  "notes": "Ajaza 0.9.0 (build 50): the home screen widget carries its own 45 days and turns the page without the app running; the log restore is a two-way door."
+  "versionCode": 51,
+  "versionName": "0.9.1",
+  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.9.1/Ajaza-0.9.1.apk",
+  "sha256": "46a8caddd7a145a02b50ac0ac687cfd4042165eced8dd54f9704f7481775f673",
+  "size": 33354854,
+  "notes": "Ajaza 0.9.1 (build 51): the record key sits under the dial on every shape, هالتان shows service outside and the current period inside, the three ring colours are independent, and الرئيسية has an update card."
 }
