@@ -1,4 +1,4 @@
 /** Bumped by hand with every release; must match android.versionCode in app.json. */
-export const VERSION_CODE = 52;
-export const VERSION_NAME = '0.9.2';
+export const VERSION_CODE = 53;
+export const VERSION_NAME = '0.9.3';
 export const MANIFEST_URL = 'https://raw.githubusercontent.com/BN-Nasser/Ajaza/main/latest.json';

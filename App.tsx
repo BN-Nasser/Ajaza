@@ -12,6 +12,7 @@ import { LogScreen } from './src/screens/LogScreen.tsx';
 import { HomeScreen } from './src/screens/HomeScreen.tsx';
 import { CalendarScreen } from './src/screens/CalendarScreen.tsx';
 import { StatsScreen } from './src/screens/StatsScreen.tsx';
+import { WidgetsScreen } from './src/screens/WidgetsScreen.tsx';
 import { DateSheetHost } from './src/ui/DateSheet.tsx';
 
 import type { Tab } from './src/state/AppContext.tsx';
@@ -26,6 +27,7 @@ const TABS: { id: Tab; icon: IconName; label: StringKey }[] = [
   { id: 'log', icon: 'list', label: 'log' },
   { id: 'calendar', icon: 'calendar', label: 'calendar' },
   { id: 'stats', icon: 'chart', label: 'stats' },
+  { id: 'widgets', icon: 'grid', label: 'wTab' },
   { id: 'settings', icon: 'settings', label: 'settings' },
 ];
 
@@ -50,6 +52,7 @@ function Shell() {
           : current === 'log' ? <LogScreen />
           : current === 'calendar' ? <CalendarScreen />
           : current === 'stats' ? <StatsScreen />
+          : current === 'widgets' ? <WidgetsScreen />
           : <HomeScreen />}
       </View>
       {showUndo && canUndo && data.settings ? (

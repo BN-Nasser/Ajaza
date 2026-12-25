@@ -25,5 +25,155 @@
         android:name="android.support.FILE_PROVIDER_PATHS"
         android:resource="@xml/ajaza_updates_paths" />
     </provider>
+    <receiver
+      android:name="expo.modules.ajazanative.AjazaBigWidget"
+      android:exported="true"
+      android:label="@string/ajaza_widget_big_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.DATE_CHANGED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.intent.action.LOCALE_CHANGED" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/ajaza_widget_big_info" />
+    </receiver>
+    <receiver
+      android:name="expo.modules.ajazanative.AjazaRingWidget"
+      android:exported="true"
+      android:label="@string/ajaza_widget_ring_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.DATE_CHANGED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.intent.action.LOCALE_CHANGED" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/ajaza_widget_ring_info" />
+    </receiver>
+    <receiver
+      android:name="expo.modules.ajazanative.AjazaCardWidget"
+      android:exported="true"
+      android:label="@string/ajaza_widget_card_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.DATE_CHANGED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.intent.action.LOCALE_CHANGED" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/ajaza_widget_card_info" />
+    </receiver>
+    <receiver
+      android:name="expo.modules.ajazanative.AjazaNextWidget"
+      android:exported="true"
+      android:label="@string/ajaza_widget_next_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.DATE_CHANGED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.intent.action.LOCALE_CHANGED" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/ajaza_widget_next_info" />
+    </receiver>
+    <receiver
+      android:name="expo.modules.ajazanative.AjazaLeavesWidget"
+      android:exported="true"
+      android:label="@string/ajaza_widget_leaves_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.DATE_CHANGED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.intent.action.LOCALE_CHANGED" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/ajaza_widget_leaves_info" />
+    </receiver>
+    <receiver
+      android:name="expo.modules.ajazanative.AjazaPeriodBarWidget"
+      android:exported="true"
+      android:label="@string/ajaza_widget_periodbar_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.DATE_CHANGED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.intent.action.LOCALE_CHANGED" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/ajaza_widget_periodbar_info" />
+    </receiver>
+    <receiver
+      android:name="expo.modules.ajazanative.AjazaTodayWidget"
+      android:exported="true"
+      android:label="@string/ajaza_widget_today_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.DATE_CHANGED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.intent.action.LOCALE_CHANGED" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/ajaza_widget_today_info" />
+    </receiver>
+    <receiver
+      android:name="expo.modules.ajazanative.AjazaStripWidget"
+      android:exported="true"
+      android:label="@string/ajaza_widget_strip_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.DATE_CHANGED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.intent.action.LOCALE_CHANGED" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/ajaza_widget_strip_info" />
+    </receiver>
+    <receiver
+      android:name="expo.modules.ajazanative.AjazaNextLeaveWidget"
+      android:exported="true"
+      android:label="@string/ajaza_widget_nextleave_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.DATE_CHANGED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.intent.action.LOCALE_CHANGED" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/ajaza_widget_nextleave_info" />
+    </receiver>
+    <receiver
+      android:name="expo.modules.ajazanative.AjazaNumberWidget"
+      android:exported="true"
+      android:label="@string/ajaza_widget_number_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.DATE_CHANGED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.intent.action.LOCALE_CHANGED" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/ajaza_widget_number_info" />
+    </receiver>
   </application>
 </manifest>

@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import org.json.JSONArray
 import org.json.JSONObject
 
 class AjazaNativeModule : Module() {
@@ -85,6 +86,45 @@ class AjazaNativeModule : Module() {
       refreshWidgets()
       true
     }
+
+    // Ask the launcher to place one of the widgets. Android owns the drag, so this is the
+    // closest thing to one tap: the launcher shows its own confirmation and pins it.
+    Function("pinWidget") { provider: String ->
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return@Function false
+      val manager = ctx.getSystemService(Context.APPWIDGET_SERVICE) as AppWidgetManager
+      if (!manager.isRequestPinAppWidgetSupported) return@Function false
+      val cls = runCatching { Class.forName(provider) }.getOrNull() ?: return@Function false
+      val component = ComponentName(ctx, cls)
+      runCatching { manager.requestPinAppWidget(component, null, null) }.getOrDefault(false)
+    }
+
+    // The widgets actually on the screen, so the app can colour each one on its own.
+    Function("listWidgets") {
+      val manager = ctx.getSystemService(Context.APPWIDGET_SERVICE) as AppWidgetManager
+      val prefs = ctx.getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE)
+      val out = JSONArray()
+      for ((design, cls) in DESIGNS) {
+        val ids = runCatching { manager.getAppWidgetIds(ComponentName(ctx, cls)) }.getOrDefault(IntArray(0))
+        for (id in ids) {
+          val o = JSONObject()
+          o.put("id", id)
+          o.put("design", design)
+          val colour = prefs.getString("colour_$id", null)
+          if (colour != null) o.put("colour", colour)
+          out.put(o)
+        }
+      }
+      out.toString()
+    }
+
+    Function("setWidgetColour") { id: Int, colour: String ->
+      val prefs = ctx.getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE).edit()
+      if (colour.isEmpty()) prefs.remove("colour_$id") else prefs.putString("colour_$id", colour)
+      prefs.apply()
+      refreshWidgets()
+      true
+    }
+
   }
 
   private fun refreshWidgets() {
@@ -121,7 +161,8 @@ class AjazaNativeModule : Module() {
     val content = launch?.let { PendingIntent.getActivity(ctx, 0, it, flags) }
 
     val builder = NotificationCompat.Builder(ctx, COUNTDOWN_CHANNEL)
-      .setSmallIcon(ctx.applicationInfo.icon)
+      // The app's own mark, drawn for a silhouette. The launcher icon flattens to a white blob.
+      .setSmallIcon(R.drawable.ic_ajaza_notification)
       .setContentTitle(title)
       .setContentText(body)
       .setOngoing(true)
@@ -150,6 +191,20 @@ class AjazaNativeModule : Module() {
   companion object {
     const val WIDGET_PREFS = "ajaza_widget"
     const val WIDGET_PAYLOAD = "payload"
+
+    /** The ten designs, by the name the app knows them by, with the class Android knows them by. */
+    val DESIGNS: Map<String, Class<*>> = mapOf(
+      "big" to AjazaBigWidget::class.java,
+      "ring" to AjazaRingWidget::class.java,
+      "card" to AjazaCardWidget::class.java,
+      "next" to AjazaNextWidget::class.java,
+      "leaves" to AjazaLeavesWidget::class.java,
+      "periodbar" to AjazaPeriodBarWidget::class.java,
+      "today" to AjazaTodayWidget::class.java,
+      "strip" to AjazaStripWidget::class.java,
+      "nextleave" to AjazaNextLeaveWidget::class.java,
+      "number" to AjazaNumberWidget::class.java,
+    )
     private const val COUNTDOWN_CHANNEL = "ajaza_countdown"
     private const val COUNTDOWN_ID = 4711
   }

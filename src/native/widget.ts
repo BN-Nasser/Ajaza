@@ -4,18 +4,57 @@ import type { Plan } from '../engine/cycle.ts';
 import type { Settings } from '../engine/cycle.ts';
 import { homeSummary } from '../home.ts';
 import { formatDate, ltr } from '../format.ts';
+import { diffDays } from '../engine/dates.ts';
 import { num } from '../num.ts';
 import { t } from '../i18n/strings.ts';
 import type { Lang, Numerals } from '../data/types.ts';
 
-/** What the home screen widget draws. Kept flat and small: it crosses into Kotlin as JSON. */
+/**
+ * What one widget draws on one day. Flat and small: it crosses into Kotlin as JSON, and every
+ * design reads the same object - no design gets its own data path.
+ */
 export interface WidgetPayload {
+  /** The period and where he is in it: "إجازة · 6/15". */
   title: string;
+  /** Days left in this period, as text in his numerals. */
   big: string;
   unit: string;
+  /** The next boundary, as a sentence: "الرجوع 3 يناير". */
   sub: string;
+  /** The service, as a sentence: "باقي من الخدمة · 250 يوم". */
   foot: string;
+  /** The service as a whole, 0 to 100. */
+  pct: number;
+  /** The same, written the way the app writes it: numerals and the percent sign. */
+  pctText: string;
+  periodPctText: string;
+  /** The caption under the service figure, in his language. */
+  serviceLbl: string;
+  /** The period he is in, 0 to 100. */
+  periodPct: number;
+  leavesLeft: number;
+  /** Today's place in the service: day 164 of 414. */
+  dayOfService: number;
+  serviceDays: number;
+  /** The next boundary on its own. */
+  nextName: string;
+  nextDate: string;
+  nextIn: number;
+  /** The next leave that has not started yet. */
+  nextLeaveDate: string;
+  nextLeaveIn: number;
+  nextLeaveProjected: boolean;
+  /** Today, split for the date tile. */
+  dateDay: string;
+  dateMonth: string;
+  dateYear: string;
+  /** The period he is in, for the designs that name it alone. */
+  kind: 'stay' | 'leave' | 'none';
+  periodDay: number;
+  periodLength: number;
 }
+
+const pctLabel = (v: number, lang: Lang, numerals: Numerals) => `${num(v, numerals)}${lang === 'ar' ? '\u066A' : '%'}`;
 
 export interface CountdownPayload {
   title: string;
@@ -32,6 +71,14 @@ export interface CountdownPayload {
 export function widgetPayload(plan: Plan, s: Settings, today: ISODate, lang: Lang, numerals: Numerals): WidgetPayload {
   const h = homeSummary(plan, s, today);
   const serviceLeft = `${t(lang, 'cardLeftLbl')} · ${num(h.daysLeft, numerals)} ${t(lang, 'daysUnit')}`;
+  const pct = Math.round(h.progress * 100);
+  const dayOfService = Math.min(Math.max(diffDays(s.startDate, today) + 1, 0), diffDays(s.startDate, s.endDate) + 1);
+  const serviceDays = diffDays(s.startDate, s.endDate) + 1;
+  const [dateDay, dateMonth, dateYear] = formatDate(today, lang).split(' ');
+  const nextLeave = plan.periods.find((p) => p.kind === 'leave' && p.start > today) ?? null;
+  const nextLeaveIn = nextLeave ? diffDays(today, nextLeave.start) : 0;
+  const nextLeaveProjected = nextLeave ? plan.periods.indexOf(nextLeave) >= plan.projectedFrom : false;
+
   if (h.state.phase === 'before') {
     return {
       title: t(lang, 'appName'),
@@ -39,6 +86,26 @@ export function widgetPayload(plan: Plan, s: Settings, today: ISODate, lang: Lan
       unit: t(lang, 'widgetUntilStart'),
       sub: formatDate(s.startDate, lang, false),
       foot: '',
+      pct: 0,
+      pctText: pctLabel(0, lang, numerals),
+      serviceLbl: t(lang, 'svcProgressLbl'),
+      periodPctText: pctLabel(0, lang, numerals),
+      periodPct: 0,
+      leavesLeft: plan.leavesRemaining,
+      dayOfService: 0,
+      serviceDays,
+      nextName: t(lang, 'widgetStartName'),
+      nextDate: formatDate(s.startDate, lang, false),
+      nextIn: h.state.startsIn,
+      nextLeaveDate: nextLeave ? formatDate(nextLeave.start, lang, false) : '',
+      nextLeaveIn,
+      nextLeaveProjected,
+      dateDay,
+      dateMonth: dateMonth ?? '',
+      dateYear: dateYear ?? today.slice(0, 4),
+      kind: 'none',
+      periodDay: 0,
+      periodLength: 0,
     };
   }
   if (h.state.phase === 'after') {
@@ -48,6 +115,26 @@ export function widgetPayload(plan: Plan, s: Settings, today: ISODate, lang: Lan
       unit: t(lang, 'daysUnit'),
       sub: t(lang, 'widgetDone'),
       foot: '',
+      pct: 100,
+      pctText: pctLabel(100, lang, numerals),
+      serviceLbl: t(lang, 'svcProgressLbl'),
+      periodPctText: pctLabel(100, lang, numerals),
+      periodPct: 100,
+      leavesLeft: 0,
+      dayOfService,
+      serviceDays,
+      nextName: t(lang, 'widgetDone'),
+      nextDate: '',
+      nextIn: 0,
+      nextLeaveDate: '',
+      nextLeaveIn: 0,
+      nextLeaveProjected: false,
+      dateDay,
+      dateMonth: dateMonth ?? '',
+      dateYear: dateYear ?? today.slice(0, 4),
+      kind: 'none',
+      periodDay: 0,
+      periodLength: 0,
     };
   }
   const st = h.state;
@@ -64,6 +151,26 @@ export function widgetPayload(plan: Plan, s: Settings, today: ISODate, lang: Lan
     unit: t(lang, 'daysLeftUnit'),
     sub,
     foot: serviceLeft,
+    pct,
+    pctText: pctLabel(pct, lang, numerals),
+    serviceLbl: t(lang, 'svcProgressLbl'),
+    periodPct: Math.round(st.periodProgress * 100),
+    periodPctText: pctLabel(Math.round(st.periodProgress * 100), lang, numerals),
+    leavesLeft: plan.leavesRemaining,
+    dayOfService,
+    serviceDays,
+    nextName: isLeave ? t(lang, 'widgetReturnName') : t(lang, 'widgetLeaveName'),
+    nextDate: st.changeOn ? formatDate(st.changeOn, lang, false) : '',
+    nextIn: st.changeIn ?? 0,
+    nextLeaveDate: nextLeave ? formatDate(nextLeave.start, lang, false) : '',
+    nextLeaveIn,
+    nextLeaveProjected,
+    dateDay,
+    dateMonth,
+    dateYear,
+    kind: st.kind,
+    periodDay: st.dayNo,
+    periodLength: st.length,
   };
 }
 
@@ -103,12 +210,28 @@ export const WIDGET_HORIZON = 45;
  * up the day it is drawing. That way the number is right on any redraw, whether or not the app
  * has been opened since the schedule was written.
  */
+export interface WidgetColours {
+  /** The page, the ink and the quiet text, so a widget can be drawn in the app's own colours. */
+  page: string;
+  ink: string;
+  muted: string;
+  /** The two period colours, and the tone of the whole service. */
+  stay: string;
+  leave: string;
+  service: string;
+}
+
 export interface WidgetSchedule {
-  v: 2;
+  v: 3;
   /** The day this schedule was written, for the native side to notice it is old. */
   takenOn: ISODate;
   /** One payload per day, keyed by the day it is for. */
   days: Record<string, WidgetPayload>;
+  /** The whole plan as [kind, days] pairs, oldest first: 0 is a stay, 1 is a leave. */
+  strip: number[][];
+  /** Today's place in the strip, so the strip design can mark it. */
+  stripAt: number;
+  colours: WidgetColours;
 }
 
 export function widgetSchedule(
@@ -117,6 +240,7 @@ export function widgetSchedule(
   today: ISODate,
   lang: Lang,
   numerals: Numerals,
+  colours: WidgetColours,
   horizon = WIDGET_HORIZON,
 ): WidgetSchedule {
   const days: Record<string, WidgetPayload> = {};
@@ -124,5 +248,14 @@ export function widgetSchedule(
     const day = addDays(today, i);
     days[day] = widgetPayload(plan, s, day, lang, numerals);
   }
-  return { v: 2, takenOn: today, days };
+  const strip: number[][] = [];
+  let stripAt = 0;
+  let seen = 0;
+  for (const p of plan.periods) {
+    const len = Math.max(diffDays(p.start, p.end ?? p.start) + 1, 1);
+    strip.push([p.kind === 'leave' ? 1 : 0, len]);
+    if (today >= p.start && today <= (p.end ?? p.start)) stripAt = seen;
+    seen += len;
+  }
+  return { v: 3, takenOn: today, days, strip, stripAt, colours };
 }

@@ -2,4 +2,24 @@
 <resources>
   <string name="ajaza_widget_name">أجازة</string>
   <string name="ajaza_widget_desc">الأيام المتبقية في مدتك الحالية</string>
+  <string name="ajaza_widget_big_name">العدد الكبير</string>
+  <string name="ajaza_widget_big_desc">باقي كام يوم على الرجوع</string>
+  <string name="ajaza_widget_ring_name">الحلقة</string>
+  <string name="ajaza_widget_ring_desc">أنا فين من الخدمة</string>
+  <string name="ajaza_widget_card_name">البطاقة الكاملة</string>
+  <string name="ajaza_widget_card_desc">الفترة والأيام اللي بعدها</string>
+  <string name="ajaza_widget_next_name">اللي بعده</string>
+  <string name="ajaza_widget_next_desc">إيه اللي جاي بعد كده</string>
+  <string name="ajaza_widget_leaves_name">عدّاد الإجازات</string>
+  <string name="ajaza_widget_leaves_desc">كام إجازة باقية</string>
+  <string name="ajaza_widget_periodbar_name">شريط الإجازة</string>
+  <string name="ajaza_widget_periodbar_desc">قد إيه عدّى من الإجازة</string>
+  <string name="ajaza_widget_today_name">تاريخ اليوم</string>
+  <string name="ajaza_widget_today_desc">النهارده كام في الخدمة</string>
+  <string name="ajaza_widget_strip_name">الشريط الرفيع</string>
+  <string name="ajaza_widget_strip_desc">الخطة كلها في نظرة</string>
+  <string name="ajaza_widget_nextleave_name">إجازتي الجاية</string>
+  <string name="ajaza_widget_nextleave_desc">إمتى إجازتك الجاية</string>
+  <string name="ajaza_widget_number_name">الرقم فقط</string>
+  <string name="ajaza_widget_number_desc">رقم واحد بس</string>
 </resources>

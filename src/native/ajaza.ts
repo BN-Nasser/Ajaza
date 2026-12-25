@@ -1,11 +1,23 @@
 import { requireNativeModule } from 'expo-modules-core';
 import type { WidgetSchedule, CountdownPayload } from './widget.ts';
 
+export interface PlacedWidget {
+  id: number;
+  design: string;
+  colour: string | null;
+}
+
 interface AjazaNativeApi {
   setWidget(payload: string): boolean;
   clearWidget(): boolean;
   showCountdown(title: string, body: string, targetAt: number): boolean;
   hideCountdown(): boolean;
+  /** Ask the launcher to place one of the widgets. Returns false when it cannot be asked. */
+  pinWidget(provider: string): boolean;
+  /** The widgets actually on his home screen, with the colour he set for each. */
+  listWidgets(): string;
+  /** Set or clear the accent colour of one placed widget, by its id. */
+  setWidgetColour(id: number, colour: string): boolean;
 }
 
 /**
@@ -40,5 +52,32 @@ export function pushCountdown(payload: CountdownPayload | null): void {
     else api?.hideCountdown();
   } catch {
     // Same here: the countdown is a nicety, the app is the product.
+  }
+}
+
+export function pinWidget(provider: string): boolean {
+  try {
+    return api?.pinWidget(provider) ?? false;
+  } catch {
+    return false;
+  }
+}
+
+export function listWidgets(): PlacedWidget[] {
+  try {
+    const raw = api?.listWidgets();
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as PlacedWidget[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function setWidgetColour(id: number, colour: string | null): void {
+  try {
+    api?.setWidgetColour(id, colour ?? '');
+  } catch {
+    // A widget that cannot be recoloured is not worth a crash.
   }
 }

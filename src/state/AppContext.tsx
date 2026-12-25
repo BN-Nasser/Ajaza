@@ -28,11 +28,11 @@ import { syncReminders } from '../notify/schedule.ts';
 import { pushCountdown, pushWidget } from '../native/ajaza.ts';
 import { countdownPayload, widgetSchedule } from '../native/widget.ts';
 import { t } from '../i18n/strings.ts';
-import { applyAppearance } from '../theme/colors.ts';
+import { applyAppearance, colors } from '../theme/colors.ts';
 import { applyScale } from '../theme/tokens.ts';
 import { DEFAULT_APPEARANCE, withDefaults, type Accent, type Appearance, type Mode, type PaletteName, type Scale, type Shape } from '../theme/appearance.ts';
 
-export type Tab = 'home' | 'log' | 'calendar' | 'stats' | 'settings';
+export type Tab = 'home' | 'log' | 'calendar' | 'stats' | 'widgets' | 'settings';
 
 /** A projected period the app rolled into a real one today, waiting for the user to confirm it. */
 export interface Boundary {
@@ -195,7 +195,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!ready || !raw.settings) return;
     const log = settle(raw.settings, raw.log, today);
     const plan = buildPlan(raw.settings, log);
-    pushWidget(widgetSchedule(plan, raw.settings, today, raw.lang, raw.numerals));
+    pushWidget(
+      widgetSchedule(plan, raw.settings, today, raw.lang, raw.numerals, {
+        page: colors.bg,
+        ink: colors.text,
+        muted: colors.muted,
+        stay: colors.stay,
+        leave: colors.leave,
+        service: colors.ringService,
+      }),
+    );
     pushCountdown(raw.countdown && raw.notify ? countdownPayload(plan, raw.settings, today, raw.lang, raw.numerals) : null);
   }, [ready, raw, today]);
 

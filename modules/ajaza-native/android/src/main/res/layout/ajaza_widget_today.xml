@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/w_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:layoutDirection="rtl"
+  android:orientation="vertical"
+  android:background="@drawable/ajaza_widget_bg"
+  android:padding="14dp"
+  android:gravity="center_horizontal">
+  <TextView
+    android:id="@+id/w_date_day"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textSize="48sp"
+    android:textColor="#F4F1E9"
+    android:maxLines="1"
+    android:includeFontPadding="false"
+    android:layout_gravity="center_horizontal" />
+  <TextView
+    android:id="@+id/w_date_month"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textSize="13sp"
+    android:textColor="#F4F1E9"
+    android:maxLines="1"
+    android:includeFontPadding="false"
+    android:layout_gravity="center_horizontal" />
+  <TextView
+    android:id="@+id/w_date_of"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:textSize="10sp"
+    android:textColor="#F4F1E9"
+    android:maxLines="1"
+    android:includeFontPadding="false"
+    android:layout_gravity="center_horizontal" />
+</LinearLayout>
