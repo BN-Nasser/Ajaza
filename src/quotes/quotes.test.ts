@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { quoteForDay } from './pick.ts';
 import { VERSES } from './verses.ts';
 import { addDays } from '../engine/dates.ts';
+import { mergeShipped, shippedPhrases } from './pool.ts';
 
 test('every verse has a surah:ayah reference and text', () => {
   assert.ok(VERSES.length >= 20);
@@ -48,4 +49,23 @@ test('his own lines join the sentence days and never replace a verse', () => {
   }
   const seen = days.map((d) => quoteForDay(d, mine));
   assert.ok(seen.some((q) => q.kind === 'sentence'));
+});
+
+test('94:5 and 94:6 stay side by side in the rotation, as they are in the surah', () => {
+  const a = VERSES.findIndex((v) => v.ref === '94:5');
+  const b = VERSES.findIndex((v) => v.ref === '94:6');
+  assert.ok(a >= 0 && b >= 0);
+  assert.equal(b, a + 1);
+});
+
+test('rewritten lines keep their identity, so his edits and deletions still stand', () => {
+  const shipped = shippedPhrases();
+  // He edits one line and deletes another, then a later build ships new wording for the same slots.
+  const edited = shipped.map((p) => (p.id === 'builtin:6' ? { ...p, text: 'كلامي أنا' } : p));
+  const kept = edited.filter((p) => p.id !== 'builtin:4');
+  const merged = mergeShipped(kept, 1, 1);
+  assert.equal(merged.length, kept.length, 'nothing comes back');
+  assert.ok(!merged.some((p) => p.id === 'builtin:4'), 'the deleted line stays deleted');
+  assert.equal(merged.find((p) => p.id === 'builtin:6')?.text, 'كلامي أنا', 'his edit stands');
+  assert.equal(merged.find((p) => p.id === 'builtin:7')?.text, shipped[7].text, 'the rest is the current wording');
 });

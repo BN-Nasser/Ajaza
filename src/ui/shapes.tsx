@@ -31,9 +31,11 @@ type Props = {
   tone?: string;
   /** What the figure inside the dial counts. */
   label?: string;
+  /** The two ring colours, when a page wants them apart from the raw palette pair. */
+  rings?: { service: string; stay: string; leave: string };
 };
 
-export function ServiceShape({ shape, periods, today, progress, compact, rule, height, tone, label }: Props) {
+export function ServiceShape({ shape, periods, today, progress, compact, rule, height, tone, label, rings }: Props) {
   const pct = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
   if (shape === 'band') return <ServiceBand periods={periods} today={today} height={height ?? (compact ? 10 : 14)} />;
   if (shape === 'tally') return <Tally periods={periods} today={today} progress={pct} compact={compact} height={height} />;
@@ -46,11 +48,12 @@ export function ServiceShape({ shape, periods, today, progress, compact, rule, h
       <Dial
         progress={pct}
         inner={Math.max(0, Math.min(1, share))}
-        innerTone={cur ? (cur.kind === 'stay' ? colors.stay : colors.leave) : colors.muted}
+        innerTone={cur ? (cur.kind === 'leave' ? rings?.leave ?? colors.leave : rings?.stay ?? colors.stay) : colors.muted}
         compact={compact}
         sweep={360}
         tone={tone}
         label={label}
+        ringTone={rings?.service}
       />
     );
   }
@@ -74,6 +77,7 @@ function Dial({
   sweep,
   tone,
   label,
+  ringTone,
 }: {
   progress: number;
   inner?: number;
@@ -82,6 +86,7 @@ function Dial({
   sweep: 360 | 270;
   tone?: string;
   label?: string;
+  ringTone?: string;
 }) {
   const n = useNum();
   const size = compact ? 38 : 176;
@@ -103,7 +108,7 @@ function Dial({
           cx={cx}
           cy={cy}
           r={r}
-          stroke={colors.stay}
+          stroke={ringTone ?? colors.stay}
           strokeWidth={stroke}
           strokeLinecap="round"
           fill="none"

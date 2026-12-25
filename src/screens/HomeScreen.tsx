@@ -7,6 +7,7 @@ import { useApp } from '../state/AppContext.tsx';
 import { useAlign, useNum, useStyles } from '../ui/common.tsx';
 import { Action, Ayah, Entry, Figure, Mark, Note, Page, SectionMark, Segmented, Signed, ltr, tabular } from '../ui/system.tsx';
 import { ServiceShape } from '../ui/shapes.tsx';
+import { ringTones } from '../theme/rings.ts';
 import { t } from '../i18n/strings.ts';
 import { formatDate, formatDateFull, todayISO } from '../format.ts';
 import { addDays, diffDays } from '../engine/dates.ts';
@@ -77,6 +78,8 @@ export function HomeScreen() {
   const selNet = sel ? netAdjustment(s, sel.period) : 0;
   const selLen = sel ? diffDays(sel.period.start, sel.period.end!) + 1 : 0;
   const arrowGlyph = ar ? '\u2190' : '\u2192';
+  // The two ring colours are measured apart rather than assumed apart; see theme/rings.ts.
+  const rings = ringTones(colors.bg, colors.text, colors.stay, colors.leave);
 
   // One line after reshaping a past period: what moved, and where the current period starts now.
   const pastShift = (index: number, days: number): string | null => {
@@ -207,9 +210,7 @@ export function HomeScreen() {
             <Text style={s2.heroUnit}>{unit}</Text>
           </View>
           <View style={[s2.heroRule, { backgroundColor: stateTone }]} />
-          {/* With the dial's centre carrying the service again, this line says only what the
-              inner arc means: the period he is in, and how far through it he is. */}
-          {(appearance.shape === 'ring' || appearance.shape === 'halo') && st.phase === 'in' ? (
+          {appearance.shape === 'halo' && st.phase === 'in' ? (
             <Text style={[s2.heroPeriod, { color: stateTone }]}>
               {`${t(lang, st.kind)} \u2068${digits(Math.round(st.periodProgress * 100))}${ar ? '٪' : '%'}\u2069`}
             </Text>
@@ -255,10 +256,31 @@ export function HomeScreen() {
             progress={h.progress}
             height={10}
             tone={stateTone}
+            rings={appearance.shape === 'ring' ? rings : undefined}
                 label={t(lang, 'svcProgressLbl')}
               />
             </Pressable>
           </View>
+          {/* The key to the two rings: a square in each ring's colour, with its reading beside it.
+              The square is the point - it is what says which arc is which. */}
+          {appearance.shape === 'ring' ? (
+            <View style={s2.legend}>
+              <View style={s2.legendItem}>
+                <View style={[s2.legendSwatch, { backgroundColor: rings.service }]} />
+                <Text style={s2.legendLbl}>{t(lang, 'serviceLbl')}</Text>
+                <Text style={[s2.legendVal, tabular]}>{pct}</Text>
+              </View>
+              {st.phase === 'in' ? (
+                <View style={s2.legendItem}>
+                  <View style={[s2.legendSwatch, { backgroundColor: rings[st.kind] }]} />
+                  <Text style={s2.legendLbl}>{t(lang, st.kind)}</Text>
+                  <Text style={[s2.legendVal, tabular]}>
+                    {`\u2068${digits(Math.round(st.periodProgress * 100))}${ar ? '٪' : '%'}\u2069`}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
           {peek !== null && plan.periods[peek] ? (
             <View style={s2.peek}>
               <Text style={s2.peekName}>{plan.periods[peek].name ?? `${t(lang, plan.periods[peek].kind)} ${digits(peek + 1)}`}</Text>
@@ -537,6 +559,11 @@ const makeStyles = () =>
     heroSub: { color: colors.muted, fontSize: font.label, lineHeight: leading.label, marginTop: space.md },
     heroRule: { width: 56, height: 2, borderRadius: 1, marginTop: space.md },
     heroPeriod: { fontSize: font.tiny, lineHeight: leading.tiny, marginTop: space.sm },
+    legend: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.lg, marginTop: space.md },
+    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    legendSwatch: { width: 8, height: 8, borderRadius: 2 },
+    legendLbl: { color: colors.muted, fontSize: font.tiny, lineHeight: leading.tiny },
+    legendVal: { color: colors.text, fontSize: font.tiny, lineHeight: leading.tiny },
 
     bandWrap: { marginTop: space.xxl },
     peek: { marginTop: space.sm, backgroundColor: colors.surfaceAlt, borderRadius: radius.sm, paddingVertical: space.sm, paddingHorizontal: space.md, gap: 3 },
