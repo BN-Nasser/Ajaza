@@ -63,3 +63,30 @@ export function ringTones(pageColour: string, ink: string, stay: string, leave: 
   const leaveTone = step(pageColour, stay, leave, '#FFFFFF') ?? step(pageColour, stay, leave, '#000000') ?? leave;
   return { service: stay, stay: stayTone, leave: leaveTone, arrangement: 'accent' };
 }
+
+/**
+ * The two period colours, told apart before he touches anything.
+ *
+ * A theme's own pair is a colour and a lighter version of it - 1.37 apart on Midnight - which is
+ * fine for a strip and useless for two small squares side by side. The leave colour moves the
+ * shortest distance that clears 2.0 against the stay colour while staying legible on the page.
+ * His own picks are never touched: this only settles the default a theme hands over.
+ */
+export function separatePeriod(pageColour: string, stay: string, leave: string): string {
+  const ok = (c: string) => contrast(stay, c) >= RING_PAIR_PERIOD && contrast(c, pageColour) >= RING_PAGE_MIN;
+  if (ok(leave)) return leave;
+  let best: { c: string; t: number } | null = null;
+  for (const to of ['#FFFFFF', pageColour]) {
+    for (let t = 0.05; t <= 0.6001; t += 0.05) {
+      const c = mix(leave, to, t);
+      if (ok(c)) {
+        if (!best || t < best.t) best = { c, t };
+        break;
+      }
+    }
+  }
+  return best ? best.c : leave;
+}
+
+/** Two period squares have to be told apart at eight pixels; 2.0 is the measured floor for that. */
+export const RING_PAIR_PERIOD = 2;

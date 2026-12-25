@@ -9,6 +9,8 @@ import { DEFAULT_APPEARANCE } from '../theme/appearance.ts';
  */
 const APPEARANCE_VERSION = 1;
 import { parseBackup, exportBackup } from './backup.ts';
+import { migrateRecord } from './recordMigration.ts';
+import { todayISO } from '../format.ts';
 
 export interface KV {
   getItem(key: string): Promise<string | null>;
@@ -32,6 +34,12 @@ export class Store {
         this.cache = parsed.data;
         if ((this.cache.appearanceV ?? 0) < APPEARANCE_VERSION) {
           this.cache = { ...this.cache, appearance: { ...DEFAULT_APPEARANCE }, appearanceV: APPEARANCE_VERSION };
+          await this.save(this.cache);
+        }
+        // The one-time correction of his record, written before anything draws and never again.
+        const migrated = migrateRecord(this.cache, todayISO());
+        if (migrated !== this.cache) {
+          this.cache = migrated;
           await this.save(this.cache);
         }
       }

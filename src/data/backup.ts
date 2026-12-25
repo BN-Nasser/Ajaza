@@ -2,6 +2,7 @@ import { type AppData, EMPTY_DATA } from './types.ts';
 import type { Period } from '../engine/cycle.ts';
 import { isISODate, validateLog, validatePasses, validateSettings } from './validate.ts';
 import type { Pass } from '../engine/cycle.ts';
+import type { ISODate } from '../engine/dates.ts';
 
 export function exportBackup(data: AppData): string {
   return JSON.stringify({ app: 'ajaza', ...data }, null, 2);
@@ -60,6 +61,14 @@ export function parseBackup(text: string): ParseResult {
   if (typeof r.backupDir === 'string' && r.backupDir.startsWith('content://')) data.backupDir = r.backupDir;
   if (backupAt) data.backupAt = backupAt;
   if (appearanceV !== undefined) data.appearanceV = appearanceV;
+  if (Number.isInteger(r.recordV)) data.recordV = r.recordV as number;
+  const rb = r.recordBackup as Record<string, unknown> | undefined;
+  if (rb && typeof rb === 'object' && typeof rb.startDate === 'string' && isISODate(rb.startDate) && Array.isArray(rb.log)) {
+    const oldLog = validateLog(rb.log as Period[]).length ? null : (rb.log as Period[]);
+    if (oldLog) {
+      data.recordBackup = { startDate: rb.startDate as ISODate, log: oldLog.map((p) => ({ ...p })), at: isISODate(rb.at) ? (rb.at as ISODate) : (data.log[data.log.length - 1]?.start ?? (rb.startDate as ISODate)) };
+    }
+  }
   if (Array.isArray(r.phrases)) {
     const phrases = (r.phrases as unknown[])
       .filter((p): p is Record<string, unknown> => typeof p === 'object' && p !== null)

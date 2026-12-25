@@ -155,7 +155,7 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
  */
 export function LogScreen() {
   const s = useStyles(makeStyles);
-  const { plan, data, lang, current, endRunning, removeLast } = useApp();
+  const { plan, data, lang, current, endRunning, removeLast, restoreRecord } = useApp();
   const n = useNum();
   const digits = (v: number | string) => n(v);
   const [sheet, setSheet] = useState(false);
@@ -262,6 +262,19 @@ export function LogScreen() {
       <Action label={t(lang, 'addPast')} onPress={() => setSheet(true)} icon="chevRight" strong />
       <Action label={t(lang, 'importLbl')} onPress={() => setImportOpen(true)} icon="file" />
       <Action label={t(lang, 'rebuildLbl')} onPress={() => setRebuildOpen(true)} icon="chevRight" />
+      {data.recordBackup ? (
+        <Pressable
+          onPress={() =>
+            Alert.alert(t(lang, 'restoreOldLbl'), t(lang, 'restoreOldMsg'), [
+              { text: t(lang, 'cancel'), style: 'cancel' },
+              { text: t(lang, 'restoreOldLbl'), style: 'destructive', onPress: () => restoreRecord() },
+            ])
+          }
+          style={s.delRow}
+        >
+          <Text style={[s.del, a]}>{t(lang, 'restoreOldLbl')}</Text>
+        </Pressable>
+      ) : null}
       {data.log.length > 1 ? (
         <Pressable
           onPress={() =>

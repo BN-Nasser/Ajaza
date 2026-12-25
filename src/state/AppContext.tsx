@@ -89,6 +89,8 @@ interface Ctx {
   setRing(slot: 'service' | 'stay' | 'leave', colour: string | null): void;
   /** Rewrite the chain from the lengths he typed, in one write. False when the log cannot be rebuilt. */
   applyRebuild(lengths: number[], firstKind: 'stay' | 'leave', names: (string | undefined)[]): boolean;
+  /** Put back the record as it stood before the correction. */
+  restoreRecord(): boolean;
   setCurrentEnd(day: string): EditNoteResult;
   extendPrev(days: number): boolean;
   renamePeriodAt(index: number, name: string): boolean;
@@ -352,6 +354,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setScale: (scale) => commit({ ...data, appearance: { ...appearance, scale } }, false),
       setShape: (shape) => commit({ ...data, appearance: { ...appearance, shape } }, false),
       setPalette: (palette) => commit({ ...data, appearance: { ...appearance, palette } }, false),
+      restoreRecord: () => {
+        const b = data.recordBackup;
+        if (!b || !data.settings) return false;
+        commit({ ...data, settings: { ...data.settings, startDate: b.startDate }, log: b.log.map((p) => ({ ...p })), recordBackup: undefined });
+        return true;
+      },
       applyRebuild: (lengths, firstKind, names) => {
         const st = data.settings;
         if (!st) return false;

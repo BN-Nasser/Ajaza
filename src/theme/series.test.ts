@@ -100,3 +100,14 @@ test('with only the period rings picked, the service ring is measured apart from
   assert.ok(contrast(p.ringService, p.stay) >= 2.2, `service vs stay ${contrast(p.ringService, p.stay)}`);
   assert.ok(contrast(p.ringService, p.leave) >= 2.2, `service vs leave ${contrast(p.ringService, p.leave)}`);
 });
+
+test('the two period colours are told apart before he picks anything', () => {
+  for (const key of ['midnight', 'emerald', 'gold', 'slate'] as const) {
+    const p = paletteFor({ ...DEFAULT_APPEARANCE, palette: key });
+    assert.ok(contrast(p.stay, p.leave) >= 2, `${key}: ${contrast(p.stay, p.leave)}`);
+  }
+  // His own pick is his: it is not moved.
+  const picked = paletteFor({ ...DEFAULT_APPEARANCE, palette: 'midnight', rings: { stay: '#c54476', leave: '#fb93b4' } });
+  assert.equal(picked.stay, '#c54476');
+  assert.equal(picked.leave, '#fb93b4');
+});

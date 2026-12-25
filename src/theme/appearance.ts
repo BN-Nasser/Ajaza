@@ -1,5 +1,5 @@
 import { contrast, darken, inks, page, series, type Page, type PaletteName, type Series } from './palettes.ts';
-import { ringTones } from './rings.ts';
+import { ringTones, separatePeriod } from './rings.ts';
 
 export type { PaletteName };
 
@@ -101,7 +101,9 @@ export function paletteFor(app: Appearance): Record<string, string> {
   const k = app.mode === 'light' ? 0.62 : 1;
   const tint = (hex: string) => (k === 1 ? hex : darken(hex, k));
   const stay = tint(app.rings?.stay ?? s.stay);
-  const leave = tint(app.rings?.leave ?? s.leave);
+  // A leave colour he chose is his; the one a theme hands over is moved just far enough from the
+  // stay colour that the two read as two at legend size.
+  const leave = app.rings?.leave ? tint(app.rings.leave) : tint(separatePeriod(ground.bg, stay, s.leave));
   return {
     ...ground,
     stay,

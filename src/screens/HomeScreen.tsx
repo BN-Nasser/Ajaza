@@ -261,8 +261,9 @@ export function HomeScreen() {
               />
             </Pressable>
           </View>
-          {/* The key to the two rings: a square in each ring's colour, with its reading beside it.
-              The square is the point - it is what says which arc is which. */}
+          {/* The key to the rings: a square in each colour, with its reading beside it. All three
+              are here all the time, so the two period colours can be compared even when only one of
+              them is the period he is in - that one carries a percentage, the other carries none. */}
           {appearance.shape === 'ring' ? (
             <View style={s2.legend}>
               <View style={s2.legendItem}>
@@ -270,15 +271,17 @@ export function HomeScreen() {
                 <Text style={s2.legendLbl}>{t(lang, 'serviceLbl')}</Text>
                 <Text style={[s2.legendVal, tabular]}>{pct}</Text>
               </View>
-              {st.phase === 'in' ? (
-                <View style={s2.legendItem}>
-                  <View style={[s2.legendSwatch, { backgroundColor: rings[st.kind] }]} />
-                  <Text style={s2.legendLbl}>{t(lang, st.kind)}</Text>
-                  <Text style={[s2.legendVal, tabular]}>
-                    {`\u2068${digits(Math.round(st.periodProgress * 100))}${ar ? '٪' : '%'}\u2069`}
-                  </Text>
+              {(['stay', 'leave'] as const).map((k) => (
+                <View key={k} style={s2.legendItem}>
+                  <View style={[s2.legendSwatch, { backgroundColor: rings[k] }]} />
+                  <Text style={s2.legendLbl}>{t(lang, k)}</Text>
+                  {st.phase === 'in' && st.kind === k ? (
+                    <Text style={[s2.legendVal, tabular]}>
+                      {`\u2068${digits(Math.round(st.periodProgress * 100))}${ar ? '٪' : '%'}\u2069`}
+                    </Text>
+                  ) : null}
                 </View>
-              ) : null}
+              ))}
             </View>
           ) : null}
           {peek !== null && plan.periods[peek] ? (
@@ -561,7 +564,7 @@ const makeStyles = () =>
     heroPeriod: { fontSize: font.tiny, lineHeight: leading.tiny, marginTop: space.sm },
     legend: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.lg, marginTop: space.md },
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    legendSwatch: { width: 8, height: 8, borderRadius: 2 },
+    legendSwatch: { width: 9, height: 9, borderRadius: 2, borderWidth: 1, borderColor: colors.bg },
     legendLbl: { color: colors.muted, fontSize: font.tiny, lineHeight: leading.tiny },
     legendVal: { color: colors.text, fontSize: font.tiny, lineHeight: leading.tiny },
 
