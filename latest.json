@@ -1,8 +1,8 @@
 {
-  "versionCode": 58,
-  "versionName": "0.9.8",
-  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.9.8/Ajaza-0.9.8.apk",
-  "sha256": "a4e64a3a1e020a27e2df0e85512547d58003649d27d8a1b12acb1e3316cf9bc0",
-  "size": 33421676,
-  "notes": "Ajaza 0.9.8 (build 58): every widget label starts with أجازة · so the eleven sit together in the picker, and the pin request reports back whether the widget was placed."
+  "versionCode": 59,
+  "versionName": "0.9.9",
+  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.9.9/Ajaza-0.9.9.apk",
+  "sha256": "745094b2773497f720b25cba782c3a6b728b0d1c9e40fc483239f87e71f717fd",
+  "size": 33425964,
+  "notes": "Ajaza 0.9.9 (build 59): the ring widget can be added again - no launcher-side view resize inside the widget, and the draw is wrapped; ضيف shows the steps and a picker button; every layout carries a hidden placeholder line."
 }
