@@ -15,6 +15,7 @@ class WidgetDay(o: JSONObject) {
   val foot: String = o.optString("foot", "")
   val pct: Int = o.optInt("pct", 0)
   val pctText: String = o.optString("pctText", "${o.optInt("pct", 0)}%")
+  val serviceLbl: String = o.optString("serviceLbl", "")
   val periodPct: Int = o.optInt("periodPct", 0)
   val periodPctText: String = o.optString("periodPctText", "${o.optInt("periodPct", 0)}%")
   val leavesLeft: Int = o.optInt("leavesLeft", 0)
@@ -30,8 +31,6 @@ class WidgetDay(o: JSONObject) {
   val dateMonth: String = o.optString("dateMonth", "")
   val dateYear: String = o.optString("dateYear", "")
   val kind: String = o.optString("kind", "none")
-  val periodDay: Int = o.optInt("periodDay", 0)
-  val periodLength: Int = o.optInt("periodLength", 0)
 }
 
 /**
