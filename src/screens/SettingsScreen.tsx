@@ -28,7 +28,7 @@ import { NativeCheck } from '../ui/NativeCheck.tsx';
 
 type TabId = 'service' | 'look' | 'notify' | 'data' | 'updates' | 'about';
 
-export function SettingsScreen({ initialTab = 'service' }: { initialTab?: TabId } = {}) {
+export function SettingsScreen({ initialTab }: { initialTab?: TabId } = {}) {
   const s = useStyles(makeStyles);
   const app = useApp();
   const { lang, updater: up, numerals, appearance } = app;
@@ -38,7 +38,13 @@ export function SettingsScreen({ initialTab = 'service' }: { initialTab?: TabId 
     app.data.settings ?? { startDate: todayISO(), endDate: addDays(todayISO(), 365), stayDays: 15, leaveDays: 15 },
   );
   const [msg, setMsg] = useState('');
-  const [tab, setTab] = useState<TabId>(initialTab);
+  // Where he left off: a stored tab wins over the default, and the first run opens on the first
+  // tab rather than on something he has never chosen.
+  const [tab, setTabState] = useState<TabId>(initialTab ?? app.data.settingsTab ?? 'service');
+  const setTab = (next: TabId) => {
+    setTabState(next);
+    if (next !== app.data.settingsTab) app.setSettingsTab(next);
+  };
   const [showUpdates, setShowUpdates] = useState(false);
   const [denied, setDenied] = useState(false);
   const [countdownDenied, setCountdownDenied] = useState(false);

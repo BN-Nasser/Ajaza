@@ -110,3 +110,12 @@ test('the new shipped look reaches a phone that already had one, exactly once', 
   const later = await new Store(kv).load();
   assert.equal(later.appearance.palette, 'plum');
 });
+
+test('the settings tab he was last on survives a save and a restore, and junk is ignored', () => {
+  const back = parseBackup(JSON.stringify({ app: 'ajaza', version: 1, settings, log: [], settingsTab: 'notify' }));
+  assert.equal(back.ok, true);
+  if (back.ok) assert.equal(back.data.settingsTab, 'notify');
+  const junk = parseBackup(JSON.stringify({ app: 'ajaza', version: 1, settings, log: [], settingsTab: 'nonsense' }));
+  assert.equal(junk.ok, true);
+  if (junk.ok) assert.equal(junk.data.settingsTab, undefined);
+});

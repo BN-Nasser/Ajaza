@@ -5,6 +5,8 @@ import { androidPlatform, startApkDownload, type ResumableDownload } from './pla
 import { fetchLatest, isNewer, type UpdateInfo } from './check.ts';
 import { otaApply, otaCheck, otaFetch, otaStatus, type OtaCheck, type OtaStatus } from './ota.ts';
 import { speedEta, type ProgressSample } from './eta.ts';
+import { hasNativeUpdater, installUpdateNative } from '../native/updater.ts';
+import { shouldUseNative } from './choice.ts';
 import { MANIFEST_URL, VERSION_CODE } from '../version.ts';
 
 export type UpdateState =
@@ -42,7 +44,9 @@ export function useUpdater(autoCheck = true) {
   const [bps, setBps] = useState(0);
   const [etaSec, setEtaSec] = useState<number | null>(null);
   const [checkedAt, setCheckedAt] = useState(0);
-  const [reason, setReason] = useState<Exclude<ApplyResult, { ok: true }>['reason'] | null>(null);
+  /** How long each step of the last APK update took, in milliseconds. Measured, not estimated. */
+  const [timings, setTimings] = useState<{ download: number; verify: number; install: number } | null>(null);
+  const [reason, setReason] = useState<'noChecksum' | 'size' | 'download' | 'checksum' | 'install' | 'package' | 'signer' | 'older' | null>(null);
 
   const lastCheck = useRef(0);
   const samples = useRef<ProgressSample[]>([]);
@@ -107,6 +111,44 @@ export function useUpdater(autoCheck = true) {
     setState('downloading');
     setTotal(info.size ?? 0);
     const name = `ajaza-${info.versionName}.apk`;
+    // The native path first: it streams the file, hashes it as the bytes pass and verifies the
+    // signer on the Android side, so nothing 33 MB ever enters JavaScript. The JavaScript path
+    // below stays as the fallback for a bundle that lands before the APK that carries it.
+    const t0 = Date.now();
+    let tDownload = 0;
+    if (shouldUseNative(hasNativeUpdater(), info.sha256) && info.sha256) {
+      try {
+        const r = await installUpdateNative(info.apkUrl, info.sha256, info.versionCode, name, (e) => {
+          if (e.phase === 'download') {
+            const now = Date.now();
+            samples.current = [...samples.current.slice(-40), { t: now, bytes: e.written }];
+            const rate = speedEta(samples.current, e.total || e.written);
+            setBytes(e.written);
+            setTotal(e.total || e.written);
+            setProgress(e.total > 0 ? e.written / e.total : 0);
+            setBps(rate.bps);
+            setEtaSec(rate.etaSec);
+          } else if (e.phase === 'verify') {
+            if (!tDownload) tDownload = Date.now() - t0;
+            setState('verifying');
+          } else if (e.phase === 'install') {
+            if (!tDownload) tDownload = Date.now() - t0;
+            setTimings({ download: tDownload, verify: Date.now() - t0 - tDownload, install: 0 });
+            setState('installing');
+          }
+        });
+        if (r.ok) return setState('installing');
+        if (r.reason === 'needPermission') {
+          setReason('install');
+          return setState('needPermission');
+        }
+        setReason(r.reason === 'checksum' || r.reason === 'package' || r.reason === 'signer' || r.reason === 'older' ? r.reason : 'download');
+        return setState('error');
+      } catch {
+        setReason('download');
+        return setState('error');
+      }
+    }
     try {
       const dl = await startApkDownload(info.apkUrl, name, (written, t) => {
         const now = Date.now();
@@ -168,6 +210,7 @@ export function useUpdater(autoCheck = true) {
     state,
     lane,
     info,
+    timings,
     ota,
     status,
     progress,

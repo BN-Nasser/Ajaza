@@ -50,6 +50,8 @@ interface Ctx {
   setNotify(on: boolean): void;
   setWeekly(on: boolean): void;
   setCountdown(on: boolean): void;
+  /** Remember which settings tab he is on, so it survives a trip home and a cold start. */
+  setSettingsTab(tab: 'service' | 'look' | 'notify' | 'data' | 'updates' | 'about'): void;
   saveSettings(s: Settings): void;
   adjust(index: number, delta: number): boolean;
   endRunning(): void;
@@ -263,6 +265,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setNotify: (notify) => commit({ ...data, notify }, false),
       setWeekly: (weeklyPing) => commit({ ...data, weeklyPing }, false),
       setCountdown: (countdown) => commit({ ...data, countdown }, false),
+      setSettingsTab: (settingsTab) => commit({ ...data, settingsTab }, false),
       saveSettings: (s) => commit({ ...data, settings: s, log: applySettings(data.settings, s, data.log) }),
       adjust: (index, delta) => {
         if (!data.settings) return false;

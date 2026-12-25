@@ -152,6 +152,11 @@ export function UpdateScreen({ visible, onClose }: { visible: boolean; onClose()
               {up.state === 'downloading' || up.state === 'paused' ? (
                 <View style={{ marginTop: 12 }}>
                   <Bar value={up.progress} color={up.state === 'paused' ? colors.muted : colors.stay} height={10} />
+                  {up.timings ? (
+                    <Text style={{ color: colors.muted, fontSize: 11, marginTop: 6 }}>
+                      {`${t(lang, 'timingLbl')} · ${(up.timings.download / 1000).toFixed(1)}s · ${(up.timings.verify / 1000).toFixed(1)}s`}
+                    </Text>
+                  ) : null}
                   <View style={s.barMeta}>
                     <Text style={s.tiny}>
                       {up.state === 'paused' ? t(lang, 'pausedLbl') : `${n(pct)}%`}
@@ -189,7 +194,15 @@ export function UpdateScreen({ visible, onClose }: { visible: boolean; onClose()
               {up.state === 'error' ? (
                 <>
                   <Text style={[s.body, a, { marginTop: 10, color: colors.danger }]}>
-                    {up.reason === 'noChecksum' ? t(lang, 'noChecksum') : up.reason === 'checksum' || up.reason === 'size' ? t(lang, 'badFile') : t(lang, 'updateErr')}
+                    {up.reason === 'noChecksum'
+                      ? t(lang, 'noChecksum')
+                      : up.reason === 'checksum' || up.reason === 'size'
+                        ? t(lang, 'badFile')
+                        : up.reason === 'signer' || up.reason === 'package'
+                          ? t(lang, 'wrongApp')
+                          : up.reason === 'older'
+                            ? t(lang, 'olderFile')
+                            : t(lang, 'updateErr')}
                   </Text>
                   <View style={{ marginTop: 10 }}>
                     <Chip label={t(lang, 'retryLbl')} onPress={() => void up.check()} />

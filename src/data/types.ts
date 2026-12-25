@@ -32,6 +32,8 @@ export interface AppData {
   userQuotes?: string[];
   /** The folder he picked for the weekly backup, as a SAF URI. */
   backupDir?: string;
+  /** The settings tab he was last on, so settings opens where he left it. */
+  settingsTab?: 'service' | 'look' | 'notify' | 'data' | 'updates' | 'about';
 }
 
 export const EMPTY_DATA: AppData = {

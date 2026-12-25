@@ -60,5 +60,9 @@ export function parseBackup(text: string): ParseResult {
   if (typeof r.backupDir === 'string' && r.backupDir.startsWith('content://')) data.backupDir = r.backupDir;
   if (backupAt) data.backupAt = backupAt;
   if (appearanceV !== undefined) data.appearanceV = appearanceV;
+  const tab = r.settingsTab;
+  if (tab === 'service' || tab === 'look' || tab === 'notify' || tab === 'data' || tab === 'updates' || tab === 'about') {
+    data.settingsTab = tab;
+  }
   return { ok: true, data };
 }

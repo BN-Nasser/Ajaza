@@ -20,6 +20,33 @@ class AjazaNativeModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("AjazaNative")
 
+    Events("onUpdateProgress")
+
+    /**
+     * The APK update, on this side of the bridge: download, hash, verify and hand to the
+     * installer, all on one background thread. Resolves with what happened so the screen can
+     * say it plainly.
+     */
+    AsyncFunction("installUpdate") { url: String, sha256: String, versionCode: Int, fileName: String ->
+      val result = Updater.install(
+        ctx,
+        url,
+        sha256,
+        versionCode.toLong(),
+        fileName,
+        onPhase = { phase -> sendEvent("onUpdateProgress", mapOf("phase" to phase)) },
+        onBytes = { got, total ->
+          sendEvent("onUpdateProgress", mapOf("phase" to Updater.PHASE_DOWNLOAD, "bytes" to got, "total" to total))
+        },
+      )
+      mapOf(
+        "ok" to result.ok,
+        "reason" to result.reason,
+        "reused" to result.reused,
+        "path" to result.path,
+      )
+    }
+
     // The home screen widget is a native view, so the app hands it a small
     // snapshot of the plan and the widget draws it. Everything it shows is
     // computed in TypeScript; this only stores it and asks launchers to redraw.
