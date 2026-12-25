@@ -69,6 +69,8 @@ interface Ctx {
   themeKey: string;
   setMode(mode: Mode): void;
   setAccent(accent: Accent): void;
+  /** Put an accent on top of the current theme, or clear it with null. */
+  setAccentOverride(accent: Accent | null): void;
   setScale(scale: Scale): void;
   setShape(shape: Shape): void;
   setPalette(palette: PaletteName): void;
@@ -305,6 +307,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       themeKey: `${appearance.mode}|${appearance.accent}|${appearance.scale}|${appearance.palette}`,
       setMode: (mode) => commit({ ...data, appearance: { ...appearance, mode } }, false),
       setAccent: (accent) => commit({ ...data, appearance: { ...appearance, accent } }, false),
+      setAccentOverride: (accent) => {
+        const overrides = { ...(appearance.overrides ?? {}) };
+        if (accent) overrides[appearance.palette] = accent;
+        else delete overrides[appearance.palette];
+        commit({ ...data, appearance: { ...appearance, overrides } }, false);
+      },
       setScale: (scale) => commit({ ...data, appearance: { ...appearance, scale } }, false),
       setShape: (shape) => commit({ ...data, appearance: { ...appearance, shape } }, false),
       setPalette: (palette) => commit({ ...data, appearance: { ...appearance, palette } }, false),

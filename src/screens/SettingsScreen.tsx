@@ -5,7 +5,7 @@ import * as FS from 'expo-file-system/legacy';
 import { useApp } from '../state/AppContext.tsx';
 import { t, type StringKey } from '../i18n/strings.ts';
 import { colors } from '../theme/colors.ts';
-import { seriesFor, type PaletteName, type Shape } from '../theme/appearance.ts';
+import { accentChoices, ACCENTS, overrideFor, seriesFor, type Accent, type PaletteName, type Shape } from '../theme/appearance.ts';
 import { inks } from '../theme/palettes.ts';
 import { font, geo, leading, radius, space } from '../theme/tokens.ts';
 import { addDays, diffDays } from '../engine/dates.ts';
@@ -315,6 +315,39 @@ export function SettingsScreen({ initialTab = 'service' }: { initialTab?: TabId 
             );
           })}
 
+          <SectionMark>{t(lang, 'accentOverrideLbl')}</SectionMark>
+          <Note>{t(lang, 'accentOverrideHint')}</Note>
+          <View style={s.swatchRow}>
+            <Pressable
+              onPress={() => app.setAccentOverride(null)}
+              style={[s.ovChip, overrideFor(appearance) === null ? { borderColor: colors.text } : null]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: overrideFor(appearance) === null }}
+              accessibilityLabel={t(lang, 'accentFromTheme')}
+            >
+              <View style={[s.ovDot, { backgroundColor: colors.stay }]} />
+              <Text style={[s.ovText, overrideFor(appearance) === null ? { color: colors.text } : null]}>{t(lang, 'accentFromTheme')}</Text>
+            </Pressable>
+            {accentChoices(appearance).map((c) => {
+              const on = overrideFor(appearance) === c.color;
+              return (
+                <Pressable
+                  key={c.id}
+                  onPress={() => app.setAccentOverride(c.id)}
+                  style={[s.swatchWrap, on ? { borderColor: colors.text } : null]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={t(lang, ('accent' + c.id.charAt(0).toUpperCase() + c.id.slice(1)) as StringKey)}
+                  testID={`accent-${c.id}`}
+                >
+                  <View style={[s.swatch, { backgroundColor: c.color }]}>
+                    {on ? <Icon name="check" color={ACCENTS[c.id].onAccent} size={14} strokeWidth={3} /> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+
           <SectionMark>{t(lang, 'numerals')}</SectionMark>
           <View style={s.pad}>
             <Segmented
@@ -571,7 +604,10 @@ const makeStyles = () =>
     lineAdd: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm },
     input: { flex: 1, backgroundColor: 'transparent', color: colors.text, fontSize: font.body, lineHeight: leading.body, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderHi, paddingVertical: space.sm, minHeight: 40 },
     addBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt, borderRadius: radius.sm },
-    swatchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+    swatchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap', marginTop: space.sm },
+    ovChip: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: space.sm, height: 34, borderRadius: radius.sm, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: colors.surfaceAlt },
+    ovDot: { width: 12, height: 12, borderRadius: 3 },
+    ovText: { color: colors.muted, fontSize: font.small, lineHeight: leading.small, fontWeight: '700' },
     swatchWrap: { padding: 3, borderRadius: radius.sm, borderWidth: 1.5, borderColor: 'transparent' },
     swatch: { width: 30, height: 30, borderRadius: radius.xs, alignItems: 'center', justifyContent: 'center' },
     swatchLbl: { color: colors.muted, fontSize: font.small, lineHeight: leading.small },

@@ -139,11 +139,66 @@ export function derivePage(bg: string, surface: string, primary: string, mode: '
     borderHi: mix(surface, '#FFFFFF', 0.56),
     text: mix(primary, '#0A0A0A', 0.86),
     textDim: mix(primary, '#0A0A0A', 0.6),
-    muted: mix(primary, '#0A0A0A', 0.35),
+    muted: mix(primary, '#0A0A0A', 0.46),
   };
 }
 
-/** The ten themes he specified, as the four numbers each one declares. */
+/** The page is black on every one of his themes; the theme lives in the cards and the colour. */
+export const PAGE_BLACK = '#08090B';
+
+/**
+ * The page and every surface on it are neutral and identical on all of his themes: black page,
+ * grey steps off it. The theme contributes its colour to the bar, the ring, the icons and the
+ * selected states, and to nothing structural - which is what the older themes he likes do.
+ */
+export const NEUTRAL_PAGE: { dark: Page; light: Page } = {
+  dark: {
+    bg: '#08090B',
+    surface: '#101114',
+    surfaceAlt: '#16181C',
+    surfaceHi: '#1E2126',
+    border: '#1D2025',
+    borderHi: '#2E333A',
+    text: '#F2F3F5',
+    textDim: '#C6C9CE',
+    muted: '#8A8F97',
+  },
+  light: {
+    bg: '#F4F5F7',
+    surface: '#FBFCFD',
+    surfaceAlt: '#E7E9ED',
+    surfaceHi: '#D8DBE1',
+    border: '#D2D5DB',
+    borderHi: '#B4B9C1',
+    text: '#101215',
+    textDim: '#2E3238',
+    muted: '#5D636B',
+  },
+};
+
+/** Kept for the older themes that build a page from their own colours. */
+export function themePage(primary: string, mode: 'dark' | 'light'): Page {
+  if (mode === 'dark') {
+    const surface = mix(PAGE_BLACK, primary, 0.12);
+    return derivePage(PAGE_BLACK, surface, primary, 'dark');
+  }
+  // The light page keeps the same idea: a nearly white room, cards a shade lighter, hairlines
+  // carrying the theme's own hue so they are visible without becoming a colour.
+  const paper = mix('#FFFFFF', primary, 0.05);
+  return {
+    bg: paper,
+    surface: mix('#FFFFFF', primary, 0.02),
+    surfaceAlt: mix('#FFFFFF', primary, 0.09),
+    surfaceHi: mix('#FFFFFF', primary, 0.15),
+    border: mix(paper, primary, 0.38),
+    borderHi: mix(paper, primary, 0.58),
+    text: mix(primary, '#0A0A0A', 0.86),
+    textDim: mix(primary, '#0A0A0A', 0.6),
+    muted: mix(primary, '#0A0A0A', 0.46),
+  };
+}
+
+/** The ten themes he specified: the two colours each one declares. */
 export const THEMES = {
   midnight: { primary: '#4F8CFF', secondary: '#78A9FF', bg: '#0B1020', surface: '#151D32' },
   emerald: { primary: '#10B981', secondary: '#34D399', bg: '#0B1412', surface: '#14231E' },
@@ -179,16 +234,16 @@ export const inks: Record<string, { dark: Page; light: Page }> = {
     dark: { bg: '#0C0A08', surface: '#171310', surfaceAlt: '#1F1915', surfaceHi: '#29211B', border: '#2A211A', borderHi: '#40332A', text: '#F6EFE4', textDim: '#D8CBB8', muted: '#9A8B79' },
     light: { bg: '#F6F1E6', surface: '#FCF8EF', surfaceAlt: '#EFE6D6', surfaceHi: '#E2D7C3', border: '#DCD0BB', borderHi: '#C1B296', text: '#17130C', textDim: '#3A3226', muted: '#6B6152' },
   },
-  midnight: { dark: derivePage(THEMES.midnight.bg, THEMES.midnight.surface, THEMES.midnight.primary, 'dark'), light: derivePage(THEMES.midnight.bg, THEMES.midnight.surface, THEMES.midnight.primary, 'light') },
-  emerald: { dark: derivePage(THEMES.emerald.bg, THEMES.emerald.surface, THEMES.emerald.primary, 'dark'), light: derivePage(THEMES.emerald.bg, THEMES.emerald.surface, THEMES.emerald.primary, 'light') },
-  galaxy: { dark: derivePage(THEMES.galaxy.bg, THEMES.galaxy.surface, THEMES.galaxy.primary, 'dark'), light: derivePage(THEMES.galaxy.bg, THEMES.galaxy.surface, THEMES.galaxy.primary, 'light') },
-  teal: { dark: derivePage(THEMES.teal.bg, THEMES.teal.surface, THEMES.teal.primary, 'dark'), light: derivePage(THEMES.teal.bg, THEMES.teal.surface, THEMES.teal.primary, 'light') },
-  rose: { dark: derivePage(THEMES.rose.bg, THEMES.rose.surface, THEMES.rose.primary, 'dark'), light: derivePage(THEMES.rose.bg, THEMES.rose.surface, THEMES.rose.primary, 'light') },
-  graphite: { dark: derivePage(THEMES.graphite.bg, THEMES.graphite.surface, THEMES.graphite.primary, 'dark'), light: derivePage(THEMES.graphite.bg, THEMES.graphite.surface, THEMES.graphite.primary, 'light') },
-  arctic: { dark: derivePage(THEMES.arctic.bg, THEMES.arctic.surface, THEMES.arctic.primary, 'dark'), light: derivePage(THEMES.arctic.bg, THEMES.arctic.surface, THEMES.arctic.primary, 'light') },
-  gold: { dark: derivePage(THEMES.gold.bg, THEMES.gold.surface, THEMES.gold.primary, 'dark'), light: derivePage(THEMES.gold.bg, THEMES.gold.surface, THEMES.gold.primary, 'light') },
-  indigo: { dark: derivePage(THEMES.indigo.bg, THEMES.indigo.surface, THEMES.indigo.primary, 'dark'), light: derivePage(THEMES.indigo.bg, THEMES.indigo.surface, THEMES.indigo.primary, 'light') },
-  slate: { dark: derivePage(THEMES.slate.bg, THEMES.slate.surface, THEMES.slate.primary, 'dark'), light: derivePage(THEMES.slate.bg, THEMES.slate.surface, THEMES.slate.primary, 'light') },
+  midnight: { dark: NEUTRAL_PAGE.dark, light: NEUTRAL_PAGE.light },
+  emerald: { dark: NEUTRAL_PAGE.dark, light: NEUTRAL_PAGE.light },
+  galaxy: { dark: NEUTRAL_PAGE.dark, light: NEUTRAL_PAGE.light },
+  teal: { dark: NEUTRAL_PAGE.dark, light: NEUTRAL_PAGE.light },
+  rose: { dark: NEUTRAL_PAGE.dark, light: NEUTRAL_PAGE.light },
+  graphite: { dark: NEUTRAL_PAGE.dark, light: NEUTRAL_PAGE.light },
+  arctic: { dark: NEUTRAL_PAGE.dark, light: NEUTRAL_PAGE.light },
+  gold: { dark: NEUTRAL_PAGE.dark, light: NEUTRAL_PAGE.light },
+  indigo: { dark: NEUTRAL_PAGE.dark, light: NEUTRAL_PAGE.light },
+  slate: { dark: NEUTRAL_PAGE.dark, light: NEUTRAL_PAGE.light },
   steel: {
     dark: { bg: '#07090C', surface: '#0F1319', surfaceAlt: '#151A22', surfaceHi: '#1D232D', border: '#1A212B', borderHi: '#2C3745', text: '#E9E7E1', textDim: '#C5C2B9', muted: '#8A8C8F' },
     light: { bg: '#EEF0F3', surface: '#F7F8FA', surfaceAlt: '#E2E5EA', surfaceHi: '#D3D7DE', border: '#CBD0D7', borderHi: '#AEB4BE', text: '#0F1115', textDim: '#2E3238', muted: '#5F646B' },

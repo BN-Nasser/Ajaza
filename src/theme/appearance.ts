@@ -1,4 +1,4 @@
-import { darken, inks, page, series, type Page, type PaletteName, type Series } from './palettes.ts';
+import { contrast, darken, inks, page, series, type Page, type PaletteName, type Series } from './palettes.ts';
 
 export type { PaletteName };
 
@@ -14,6 +14,11 @@ export interface Appearance {
   scale: Scale;
   shape: Shape;
   palette: PaletteName;
+  /**
+   * An accent chosen on top of one theme, kept per theme so switching away and back does not
+   * lose it. Absent means the theme's own primary, which is what most themes should use.
+   */
+  overrides?: Partial<Record<PaletteName, Accent>>;
 }
 
 /** The palette a fresh install opens on. One line to change, and the tests follow it. */
@@ -56,6 +61,25 @@ export function seriesFor(app: Appearance): Series {
   return series[app.palette] ?? series.current;
 }
 
+/** The accent he picked on top of this theme, or null when the theme's own primary is in charge. */
+export function overrideFor(app: Appearance): string | null {
+  const pick = app.overrides?.[app.palette];
+  if (!pick) return null;
+  return (ACCENTS[pick] ?? ACCENTS.paper).accent;
+}
+
+/** The swatches he may pick, with the ones that cannot hold their contrast on this ground left out. */
+export function accentChoices(app: Appearance): { id: Accent; color: string; ink: string }[] {
+  const ground = (inks[app.palette]?.[app.mode] ?? (app.mode === 'light' ? page.light : page.dark)).bg;
+  return (Object.keys(ACCENTS) as Accent[])
+    .map((id) => {
+      const color = ACCENTS[id].accent;
+      const ink = contrast(color, ground) >= contrast(ACCENTS[id].onAccent, ground) ? color : ACCENTS[id].onAccent;
+      return { id, color, ink };
+    })
+    .filter((c) => contrast(c.color, ground) >= 3);
+}
+
 export function paletteFor(app: Appearance): Record<string, string> {
   const accent = ACCENTS[app.accent] ?? ACCENTS.paper;
   const s = seriesFor(app);
@@ -70,7 +94,7 @@ export function paletteFor(app: Appearance): Record<string, string> {
     pass: tint(s.pass),
     // The theme decides the control colour now. The stored accent only still matters for the
     // custom pair, where it picks the primary; for every shipped theme the primary is the answer.
-    accent: app.palette === 'custom' ? accent.accent : s.stay,
+    accent: overrideFor(app) ?? (app.palette === 'custom' ? accent.accent : s.stay),
     onAccent: app.mode === 'light' ? '#FBF8F0' : accent.onAccent,
     danger: app.mode === 'light' ? '#9C1D1D' : '#E2604F',
   };
