@@ -2,7 +2,7 @@
   "expo": {
     "name": "Ajaza",
     "slug": "ajaza",
-    "version": "0.9.6",
+    "version": "0.9.7",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -15,7 +15,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 56,
+      "versionCode": 57,
       "permissions": [
         "INTERNET",
         "VIBRATE",

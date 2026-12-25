@@ -19,6 +19,7 @@ interface AjazaNativeApi {
   hideCountdown(): boolean;
   /** Ask the launcher to place one of the widgets. Returns false when it cannot be asked. */
   pinWidget(provider: string): boolean;
+  openWidgetPicker(): boolean;
   /** The widgets actually on his home screen, with the colour he set for each. */
   listWidgets(): string;
   /** Set or clear the accent colour of one placed widget, by its id. */
@@ -64,6 +65,14 @@ export function pushCountdown(payload: CountdownPayload | null): void {
 export function pinWidget(provider: string): boolean {
   try {
     return api?.pinWidget(provider) ?? false;
+  } catch {
+    return false;
+  }
+}
+
+export function openWidgetPicker(): boolean {
+  try {
+    return api?.openWidgetPicker() ?? false;
   } catch {
     return false;
   }

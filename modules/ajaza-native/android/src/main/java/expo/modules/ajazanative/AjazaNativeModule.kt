@@ -87,23 +87,35 @@ class AjazaNativeModule : Module() {
       true
     }
 
-    // Ask the launcher to place one of the widgets. Android owns the drag, so this is the
-    // closest thing to one tap: the launcher shows its own confirmation and pins it.
+    // Ask the launcher to place one of the widgets. It has to come from the running activity:
+    // some launchers - Samsung's among them - refuse a pin request that arrives from the
+    // application context with no callback. Returns whether the request was dispatched, not
+    // whether it was accepted; the tab checks the result and falls back to the manual steps.
     Function("pinWidget") { provider: String ->
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return@Function false
       val manager = ctx.getSystemService(Context.APPWIDGET_SERVICE) as AppWidgetManager
       if (!manager.isRequestPinAppWidgetSupported) return@Function false
       val cls = runCatching { Class.forName(provider) }.getOrNull() ?: return@Function false
       val component = ComponentName(ctx, cls)
+      val activity = appContext.currentActivity
+      if (activity != null) {
+        activity.runOnUiThread {
+          runCatching { manager.requestPinAppWidget(component, null, null) }
+        }
+        return@Function true
+      }
       runCatching { manager.requestPinAppWidget(component, null, null) }.getOrDefault(false)
     }
 
-    // How much of a background the widget keeps: 0 solid, 4 none at all.
-    Function("setWidgetAlpha") { id: Int, step: Int ->
-      ctx.getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE).edit()
-        .putInt("alpha_$id", step.coerceIn(0, 4)).apply()
-      refreshWidgets()
-      true
+    // Where a launcher will not honour a pin request, the honest next step is the widget picker
+    // itself rather than an error dialog.
+    Function("openWidgetPicker") {
+      val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).apply {
+        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
+      val activity = appContext.currentActivity
+      runCatching { (activity ?: ctx).startActivity(intent) }.isSuccess
     }
 
     // The widgets actually on the screen, so the app can colour each one on its own.

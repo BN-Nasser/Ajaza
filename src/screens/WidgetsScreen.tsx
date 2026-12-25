@@ -5,7 +5,7 @@ import { t, type StringKey } from '../i18n/strings.ts';
 import { colors } from '../theme/colors.ts';
 import { font, leading, radius, space } from '../theme/tokens.ts';
 import { WIDGET_DESIGNS, type WidgetDesign } from '../native/designs.ts';
-import { listWidgets, pinWidget, setWidgetAlpha, setWidgetColour, type PlacedWidget } from '../native/ajaza.ts';
+import { listWidgets, openWidgetPicker, pinWidget, setWidgetAlpha, setWidgetColour, type PlacedWidget } from '../native/ajaza.ts';
 import { RING_COLOURS } from '../theme/ringPalette.ts';
 import { homeSummary } from '../home.ts';
 import { formatDate, todayISO } from '../format.ts';
@@ -29,16 +29,37 @@ export function WidgetsScreen() {
   const [placed, setPlaced] = useState<PlacedWidget[]>(() => listWidgets());
   const [openFor, setOpenFor] = useState<{ id: number; slot: 'period' | 'service' | 'alpha' } | null>(null);
   const [hint, setHint] = useState<string | null>(null);
+  const [refused, setRefused] = useState(false);
 
   const refresh = useCallback(() => setPlaced(listWidgets()), []);
   useEffect(() => {
     refresh();
   }, [refresh]);
 
+  /**
+   * The button asks the launcher to pin the design, then checks whether it actually landed. A
+   * launcher that refuses - Samsung's does - gets no error dialog from us: the tab says what to do
+   * by hand and offers the widget picker.
+   */
   const add = (d: WidgetDesign) => {
-    const ok = pinWidget(d.provider);
-    setHint(ok ? null : t(lang, 'wPinNo'));
-    setTimeout(refresh, 800);
+    const before = listWidgets().filter((w) => w.design === d.id).length;
+    const dispatched = pinWidget(d.provider);
+    if (!dispatched) {
+      setRefused(true);
+      setHint(t(lang, 'wPinNo'));
+      return;
+    }
+    setTimeout(() => {
+      const after = listWidgets().filter((w) => w.design === d.id).length;
+      refresh();
+      if (after <= before) {
+        setRefused(true);
+        setHint(t(lang, 'wPinRefused'));
+      } else {
+        setRefused(false);
+        setHint(null);
+      }
+    }, 2500);
   };
 
   const st = data.settings && plan ? homeSummary(p as never, data.settings, today) : null;
@@ -332,4 +353,8 @@ const makeStyles = () =>
     alphaChip: { alignItems: 'center', gap: 4, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingVertical: 6, paddingHorizontal: 8 },
     alphaSwatch: { width: 22, height: 14, borderRadius: 3, backgroundColor: colors.surfaceHi },
     alphaTxt: { color: colors.muted, fontSize: 10 },
+    fallback: { backgroundColor: colors.surfaceAlt, borderRadius: radius.md, padding: space.md, marginBottom: space.sm, gap: space.sm },
+    fallbackTxt: { color: colors.textDim, fontSize: font.small, lineHeight: leading.small },
+    fallbackBtn: { alignSelf: 'flex-start', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderHi, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 7 },
+    fallbackBtnTxt: { color: colors.text, fontSize: font.small },
   });
