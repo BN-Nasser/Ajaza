@@ -1,8 +1,8 @@
 {
-  "versionCode": 57,
-  "versionName": "0.9.7",
-  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.9.7/Ajaza-0.9.7.apk",
-  "sha256": "685624772e0793c054e29309b3fa1609c2d44b659d79a2dda33e9d6cfd73787b",
-  "size": 33421036,
-  "notes": "Ajaza 0.9.7 (build 57): ضيف asks the launcher from the running screen, and if no widget appears the tab says so and shows the manual steps."
+  "versionCode": 58,
+  "versionName": "0.9.8",
+  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.9.8/Ajaza-0.9.8.apk",
+  "sha256": "a4e64a3a1e020a27e2df0e85512547d58003649d27d8a1b12acb1e3316cf9bc0",
+  "size": 33421676,
+  "notes": "Ajaza 0.9.8 (build 58): every widget label starts with أجازة · so the eleven sit together in the picker, and the pin request reports back whether the widget was placed."
 }
