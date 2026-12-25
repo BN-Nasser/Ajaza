@@ -1,0 +1,8 @@
+{
+  "versionCode": 39,
+  "versionName": "0.8.0",
+  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.8.0/Ajaza-0.8.0.apk",
+  "sha256": "4cb2fafdc777d5b79d7b44b8be18e590ce2e92655c528f89459281a8e6051930",
+  "size": 33285649,
+  "notes": "Ajaza 0.8.0 (build 39): smaller arm64-only build, home screen widget and live countdown, and updates now come from this repo."
+}
