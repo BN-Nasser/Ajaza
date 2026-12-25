@@ -23,14 +23,64 @@ object AjazaWidgetRender {
 
   /** The width each design is drawn for, in dp. Everything else is a multiple of that. */
   private val BASE_WIDTH = mapOf(
-    "big" to 180, "ring" to 180, "card" to 250, "next" to 250, "leaves" to 180,
+    "big" to 180, "dial" to 180, "card" to 250, "next" to 250, "leaves" to 180,
     "periodbar" to 250, "today" to 180, "strip" to 250, "nextleave" to 180, "number" to 110,
+  )
+
+  /** The service arc, in five percent steps: twenty-one pictures, no drawing at bind. */
+  private val ARC_OUT = intArrayOf(
+    R.drawable.ajaza_arc_out_00,
+    R.drawable.ajaza_arc_out_01,
+    R.drawable.ajaza_arc_out_02,
+    R.drawable.ajaza_arc_out_03,
+    R.drawable.ajaza_arc_out_04,
+    R.drawable.ajaza_arc_out_05,
+    R.drawable.ajaza_arc_out_06,
+    R.drawable.ajaza_arc_out_07,
+    R.drawable.ajaza_arc_out_08,
+    R.drawable.ajaza_arc_out_09,
+    R.drawable.ajaza_arc_out_10,
+    R.drawable.ajaza_arc_out_11,
+    R.drawable.ajaza_arc_out_12,
+    R.drawable.ajaza_arc_out_13,
+    R.drawable.ajaza_arc_out_14,
+    R.drawable.ajaza_arc_out_15,
+    R.drawable.ajaza_arc_out_16,
+    R.drawable.ajaza_arc_out_17,
+    R.drawable.ajaza_arc_out_18,
+    R.drawable.ajaza_arc_out_19,
+    R.drawable.ajaza_arc_out_20,
+  )
+
+  /** The period arc, the same twenty-one steps, tinted with the period's colour. */
+  private val ARC_IN = intArrayOf(
+    R.drawable.ajaza_arc_in_00,
+    R.drawable.ajaza_arc_in_01,
+    R.drawable.ajaza_arc_in_02,
+    R.drawable.ajaza_arc_in_03,
+    R.drawable.ajaza_arc_in_04,
+    R.drawable.ajaza_arc_in_05,
+    R.drawable.ajaza_arc_in_06,
+    R.drawable.ajaza_arc_in_07,
+    R.drawable.ajaza_arc_in_08,
+    R.drawable.ajaza_arc_in_09,
+    R.drawable.ajaza_arc_in_10,
+    R.drawable.ajaza_arc_in_11,
+    R.drawable.ajaza_arc_in_12,
+    R.drawable.ajaza_arc_in_13,
+    R.drawable.ajaza_arc_in_14,
+    R.drawable.ajaza_arc_in_15,
+    R.drawable.ajaza_arc_in_16,
+    R.drawable.ajaza_arc_in_17,
+    R.drawable.ajaza_arc_in_18,
+    R.drawable.ajaza_arc_in_19,
+    R.drawable.ajaza_arc_in_20,
   )
 
   /** Every text size a design uses, in sp at its base width. */
   private val TEXT = mapOf(
     "big" to listOf(R.id.w_title to 11f, R.id.w_big to 30f, R.id.w_unit to 11f, R.id.w_sub to 11f),
-    "ring" to listOf(R.id.w_title to 12f, R.id.w_sub to 10f, R.id.w_key_service_lbl to 10f, R.id.w_key_service_pct to 10f, R.id.w_key_period_lbl to 10f, R.id.w_key_period_pct to 10f),
+    "dial" to listOf(R.id.w_title to 12f, R.id.w_sub to 10f, R.id.w_pct to 20f, R.id.w_key_service_lbl to 10f, R.id.w_key_service_pct to 10f, R.id.w_key_period_lbl to 10f, R.id.w_key_period_pct to 10f),
     "card" to listOf(R.id.w_title to 12f, R.id.w_big to 40f, R.id.w_unit to 11f, R.id.w_sub to 11f, R.id.w_foot to 10f, R.id.w_key_service_lbl to 10f, R.id.w_key_service_pct to 10f, R.id.w_key_period_lbl to 10f, R.id.w_key_period_pct to 10f),
     "next" to listOf(R.id.w_next_name to 12f, R.id.w_next_in to 10f, R.id.w_next_date to 14f),
     "leaves" to listOf(R.id.w_big to 30f, R.id.w_leaves to 11f, R.id.w_leaves_last to 10f),
@@ -118,13 +168,17 @@ object AjazaWidgetRender {
         text(views, R.id.w_unit, day.unit, muted)
         text(views, R.id.w_sub, day.sub, muted)
       }
-      "ring" -> {
-        // The dial grows by drawing a bigger bitmap into an ImageView that wraps it. Setting the
-        // view's layout width through RemoteViews would add an action the launcher has to apply
-        // itself, and an action it cannot apply fails the whole widget add.
-        val size = dp(context, (104 * scale).toInt())
-        val dial = runCatching { ringBitmap(size, day.pct, day.periodPct, day.pctText, ink, accent, snap.page) }.getOrNull()
-        if (dial != null) safe { views.setImageViewBitmap(R.id.w_img, dial) }
+      "dial" -> {
+        // Nothing is drawn here. The two arcs are pre-rendered images shipped in the app, chosen
+        // by the nearest five percent and tinted; the number in the middle is text. A widget that
+        // cannot draw cannot fail to add, and it is right the moment it is placed.
+        val out = ((day.pct.coerceIn(0, 100) * (ARC_OUT.size - 1)) + 50) / 100
+        val inn = ((day.periodPct.coerceIn(0, 100) * (ARC_IN.size - 1)) + 50) / 100
+        safe { views.setImageViewResource(R.id.w_arc_out, ARC_OUT[out]) }
+        safe { views.setImageViewResource(R.id.w_arc_in, ARC_IN[inn]) }
+        safe { views.setInt(R.id.w_arc_out, "setColorFilter", Color.parseColor(ink)) }
+        safe { views.setInt(R.id.w_arc_in, "setColorFilter", Color.parseColor(accent)) }
+        text(views, R.id.w_pct, day.pctText, ink)
         text(views, R.id.w_title, day.title, muted)
         text(views, R.id.w_sub, day.sub, muted)
         key(views, day, serviceTone, accent, ink, muted)
@@ -244,74 +298,6 @@ object AjazaWidgetRender {
     return PendingIntent.getActivity(context, 0, launch, flags)
   }
 
-  /** The dial: the service outside, the period inside, the figure in the middle. */
-  private fun ringBitmap(
-    size: Int,
-    servicePct: Int,
-    periodPct: Int,
-    label: String,
-    ink: String,
-    accent: String,
-    page: String,
-  ): Bitmap {
-    val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bmp)
-    val cx = size / 2f
-    val cy = size / 2f
-    val strokeOuter = size * 0.075f
-    val strokeInner = size * 0.05f
-    val rOuter = size * 0.42f
-    val rInner = size * 0.32f
-
-    val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-      style = Paint.Style.STROKE
-      strokeWidth = strokeOuter
-      color = Color.parseColor(page)
-      alpha = 255
-    }
-    canvas.drawCircle(cx, cy, rOuter, track.apply { color = Color.parseColor("#1B1F27") })
-    canvas.drawCircle(cx, cy, rInner, track.apply { strokeWidth = strokeInner })
-
-    // A dark edge under each arc, so the dial survives a bright wallpaper when the box is gone.
-    val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-      style = Paint.Style.STROKE
-      strokeCap = Paint.Cap.ROUND
-      strokeWidth = strokeOuter + size * 0.02f
-      color = Color.parseColor("#66000000")
-    }
-    canvas.drawArc(boxOuterFor(cx, cy, rOuter), -90f, 360f * (servicePct.coerceIn(0, 100) / 100f), false, halo)
-    halo.strokeWidth = strokeInner + size * 0.02f
-    canvas.drawArc(boxOuterFor(cx, cy, rInner), -90f, 360f * (periodPct.coerceIn(0, 100) / 100f), false, halo)
-
-    val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-      style = Paint.Style.STROKE
-      strokeCap = Paint.Cap.ROUND
-      strokeWidth = strokeOuter
-      color = Color.parseColor(ink)
-    }
-    val boxOuter = RectF(cx - rOuter, cy - rOuter, cx + rOuter, cy + rOuter)
-    canvas.drawArc(boxOuter, -90f, 360f * (servicePct.coerceIn(0, 100) / 100f), false, arc)
-
-    arc.color = Color.parseColor(accent)
-    arc.strokeWidth = strokeInner
-    val boxInner = RectF(cx - rInner, cy - rInner, cx + rInner, cy + rInner)
-    canvas.drawArc(boxInner, -90f, 360f * (periodPct.coerceIn(0, 100) / 100f), false, arc)
-
-    val figure = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-      setShadowLayer(size * 0.03f, 0f, size * 0.01f, Color.parseColor("#CC000000"))
-      color = Color.parseColor(ink)
-      textAlign = Paint.Align.CENTER
-      textSize = size * 0.22f
-      typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-    }
-    // The figure is the hero: nothing but the percentage inside the dial. Its name lives in the
-    // key beside it, where the other labels are.
-    canvas.drawText(label, cx, cy + figure.textSize * 0.36f, figure)
-    return bmp
-  }
-
-  private fun boxOuterFor(cx: Float, cy: Float, r: Float): RectF = RectF(cx - r, cy - r, cx + r, cy + r)
-
   /** The whole plan as one thin strip, with the day he is on marked. */
   private fun stripBitmap(width: Int, height: Int, snap: WidgetSnapshot, accent: String, stay: String, leave: String, ink: String): Bitmap {
     val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
@@ -401,9 +387,9 @@ class AjazaBigWidget : AjazaWidgetBase() {
   override val layoutId = R.layout.ajaza_widget_big
 }
 
-class AjazaRingWidget : AjazaWidgetBase() {
-  override val design = "ring"
-  override val layoutId = R.layout.ajaza_widget_ring
+class AjazaDialWidget : AjazaWidgetBase() {
+  override val design = "dial"
+  override val layoutId = R.layout.ajaza_widget_dial
 }
 
 class AjazaCardWidget : AjazaWidgetBase() {
