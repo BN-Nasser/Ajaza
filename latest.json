@@ -1,8 +1,8 @@
 {
-  "versionCode": 46,
-  "versionName": "0.8.6",
-  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.8.6/Ajaza-0.8.6.apk",
-  "sha256": "d9178aa8626d619f8db9b682d4a0b9ca8c975e368d74de880e5bbcb8e4eed4af",
-  "size": 33328286,
-  "notes": "Ajaza 0.8.6 (build 46): ring colour grid, and the return day is now the last day of leave."
+  "versionCode": 47,
+  "versionName": "0.8.7",
+  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.8.7/Ajaza-0.8.7.apk",
+  "sha256": "418eb87d9ad8510ee764f4cb620a38d10153c02fde5b8299d44e6bc1ddc6b0c9",
+  "size": 33341982,
+  "notes": "Ajaza 0.8.7 (build 47): rebuild tool in the log screen. Give one length per period and it derives every date from 15 July, showing the old chain beside the new one before anything is written."
 }
