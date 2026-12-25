@@ -117,8 +117,8 @@ object AjazaWidgetRender {
         views.setImageViewBitmap(R.id.w_img, ringBitmap(size, day.pct, day.periodPct, day.pctText, ink, accent, snap.page))
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
           runCatching {
-            views.setViewLayoutWidth(R.id.w_img, dp(context, (104 * scale).toInt()), TypedValue.COMPLEX_UNIT_PX)
-            views.setViewLayoutHeight(R.id.w_img, dp(context, (104 * scale).toInt()), TypedValue.COMPLEX_UNIT_PX)
+            views.setViewLayoutWidth(R.id.w_img, dp(context, (104 * scale).toInt()).toFloat(), TypedValue.COMPLEX_UNIT_PX)
+            views.setViewLayoutHeight(R.id.w_img, dp(context, (104 * scale).toInt()).toFloat(), TypedValue.COMPLEX_UNIT_PX)
           }
         }
         text(views, R.id.w_title, day.title, muted)
@@ -334,7 +334,11 @@ abstract class AjazaWidgetBase : android.appwidget.AppWidgetProvider() {
 
   override fun onDeleted(context: Context, ids: IntArray) {
     val prefs = context.getSharedPreferences(AjazaNativeModule.WIDGET_PREFS, Context.MODE_PRIVATE).edit()
-    for (id in ids) prefs.remove("colour_$id")
+    for (id in ids) {
+      prefs.remove("colour_$id")
+      prefs.remove("colourSvc_$id")
+      prefs.remove("alpha_$id")
+    }
     prefs.apply()
   }
 
