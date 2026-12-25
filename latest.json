@@ -1,8 +1,8 @@
 {
-  "versionCode": 48,
-  "versionName": "0.8.8",
-  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.8.8/Ajaza-0.8.8.apk",
-  "sha256": "b385752685bbace8a2a0a193d928bd2c3f60352d9b3aeb4c3a3228f11f94a40d",
-  "size": 33343534,
-  "notes": "Ajaza 0.8.8 (build 48): number pairs in Arabic text render in the right order, and the updater now reads the installed version from the package manager and always fetches a fresh manifest."
+  "versionCode": 49,
+  "versionName": "0.8.9",
+  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.8.9/Ajaza-0.8.9.apk",
+  "sha256": "bcbc9547e8ec303f57e69631b4b596b11def042fbb907888f08c193c1944d3ab",
+  "size": 33347630,
+  "notes": "Ajaza 0.8.9 (build 49): the service record is corrected once on first launch - eight periods from 15 July to 3 January - with the old six kept and a way back in the log."
 }
