@@ -60,8 +60,21 @@ export function parseBackup(text: string): ParseResult {
   if (typeof r.backupDir === 'string' && r.backupDir.startsWith('content://')) data.backupDir = r.backupDir;
   if (backupAt) data.backupAt = backupAt;
   if (appearanceV !== undefined) data.appearanceV = appearanceV;
+  if (Array.isArray(r.phrases)) {
+    const phrases = (r.phrases as unknown[])
+      .filter((p): p is Record<string, unknown> => typeof p === 'object' && p !== null)
+      .map((p) => ({
+        id: typeof p.id === 'string' ? p.id : '',
+        text: typeof p.text === 'string' ? p.text.trim().slice(0, 200) : '',
+        more: p.more === true,
+        origin: p.origin === 'builtin' ? ('builtin' as const) : ('user' as const),
+      }))
+      .filter((p) => p.id && p.text);
+    if (phrases.length) data.phrases = phrases;
+  }
+  if (Number.isInteger(r.phrasesSeeded)) data.phrasesSeeded = r.phrasesSeeded as number;
   const tab = r.settingsTab;
-  if (tab === 'service' || tab === 'look' || tab === 'notify' || tab === 'data' || tab === 'updates' || tab === 'about') {
+  if (tab === 'service' || tab === 'look' || tab === 'phrases' || tab === 'notify' || tab === 'data' || tab === 'updates' || tab === 'about') {
     data.settingsTab = tab;
   }
   return { ok: true, data };

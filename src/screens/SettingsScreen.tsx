@@ -3,6 +3,7 @@ import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInp
 import * as DocumentPicker from 'expo-document-picker';
 import * as FS from 'expo-file-system/legacy';
 import { useApp } from '../state/AppContext.tsx';
+import { orderForList } from '../quotes/pool.ts';
 import { t, type StringKey } from '../i18n/strings.ts';
 import { colors } from '../theme/colors.ts';
 import { accentChoices, ACCENTS, overrideFor, seriesFor, type Accent, type PaletteName, type Shape } from '../theme/appearance.ts';
@@ -26,7 +27,7 @@ import { shareTextFile } from '../share/files.ts';
 import { ensurePermission } from '../notify/schedule.ts';
 import { NativeCheck } from '../ui/NativeCheck.tsx';
 
-type TabId = 'service' | 'look' | 'notify' | 'data' | 'updates' | 'about';
+type TabId = 'service' | 'look' | 'phrases' | 'notify' | 'data' | 'updates' | 'about';
 
 export function SettingsScreen({ initialTab }: { initialTab?: TabId } = {}) {
   const s = useStyles(makeStyles);
@@ -48,6 +49,9 @@ export function SettingsScreen({ initialTab }: { initialTab?: TabId } = {}) {
   const [showUpdates, setShowUpdates] = useState(false);
   const [denied, setDenied] = useState(false);
   const [countdownDenied, setCountdownDenied] = useState(false);
+  const [draftPhrase, setDraftPhrase] = useState('');
+  const [editPhrase, setEditPhrase] = useState<{ id: string; text: string } | null>(null);
+  const [phraseMsg, setPhraseMsg] = useState<string | null>(null);
   const [line, setLine] = useState('');
 
   useEffect(() => {
@@ -170,6 +174,7 @@ export function SettingsScreen({ initialTab }: { initialTab?: TabId } = {}) {
   const tabs: { id: TabId; label: StringKey; icon: IconName }[] = [
     { id: 'service', label: 'settingsTabService', icon: 'calendar' },
     { id: 'look', label: 'settingsTabLook', icon: 'crescent' },
+    { id: 'phrases', label: 'settingsTabPhrases', icon: 'quote' },
     { id: 'notify', label: 'settingsTabNotify', icon: 'bell' },
     { id: 'data', label: 'settingsTabData', icon: 'file' },
     { id: 'updates', label: 'settingsTabUpdates', icon: 'refresh' },
@@ -368,6 +373,93 @@ export function SettingsScreen({ initialTab }: { initialTab?: TabId } = {}) {
 
           <SectionMark>{t(lang, 'language')}</SectionMark>
           <Entry label={lang === 'ar' ? 'العربية' : 'English'} value={lang === 'ar' ? 'English' : 'العربية'} chevron onPress={() => app.setLang(lang === 'ar' ? 'en' : 'ar')} last />
+        </>
+      ) : null}
+
+      {tab === 'phrases' ? (
+        <>
+          <SectionMark>{t(lang, 'phrasesLbl')}</SectionMark>
+          <Note>{t(lang, 'phrasesHint')}</Note>
+          <View style={s.lineAdd}>
+            <TextInput
+              value={draftPhrase}
+              onChangeText={setDraftPhrase}
+              placeholder={t(lang, 'phrasePh')}
+              placeholderTextColor={colors.muted}
+              style={[s.input, align]}
+              maxLength={200}
+            />
+            <Pressable
+              onPress={() => {
+                if (app.addPhrase(draftPhrase)) setDraftPhrase('');
+                else setPhraseMsg(t(lang, 'phraseEmpty'));
+              }}
+              style={s.addBtn}
+              accessibilityRole="button"
+              accessibilityLabel={t(lang, 'phraseAdd')}
+            >
+              <Icon name="plus" color={colors.text} size={18} />
+            </Pressable>
+          </View>
+          {phraseMsg ? <Note tone={colors.stay}>{phraseMsg}</Note> : null}
+
+          {(app.data.phrases ?? []).length ? null : <Note>{t(lang, 'phrasesNone')}</Note>}
+          {orderForList(app.data.phrases ?? []).map((p) => {
+            const editing = editPhrase !== null && editPhrase.id === p.id;
+            return (
+              <View key={p.id} style={s.phraseRow}>
+                {editing ? (
+                  <TextInput
+                    value={editPhrase?.text ?? ''}
+                    onChangeText={(v) => setEditPhrase({ id: p.id, text: v })}
+                    style={[s.input, align, { flex: 1 }]}
+                    maxLength={200}
+                    autoFocus
+                  />
+                ) : (
+                  <Pressable style={{ flex: 1 }} onPress={() => setEditPhrase({ id: p.id, text: p.text })} accessibilityRole="button">
+                    <Text style={[s.phraseText, align]}>{p.text}</Text>
+                  </Pressable>
+                )}
+                {editing ? (
+                  <Pressable
+                    onPress={() => {
+                      app.editPhrase(p.id, editPhrase?.text ?? p.text);
+                      setEditPhrase(null);
+                    }}
+                    style={s.addBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={t(lang, 'saveLbl')}
+                  >
+                    <Icon name="check" color={colors.text} size={16} strokeWidth={2.6} />
+                  </Pressable>
+                ) : (
+                  <Pressable
+                    onPress={() => app.setPhraseMore(p.id, !p.more)}
+                    style={[s.moreChip, p.more ? { backgroundColor: colors.accent, borderColor: colors.accent } : null]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: !!p.more }}
+                    accessibilityLabel={t(lang, 'phraseMore')}
+                  >
+                    <Text style={[s.moreChipText, p.more ? { color: colors.onAccent } : null]}>{t(lang, 'phraseMore')}</Text>
+                  </Pressable>
+                )}
+                <Pressable
+                  onPress={() => {
+                    const left = (app.data.phrases ?? []).filter((x) => x.id !== p.id).length;
+                    if (!left) return setPhraseMsg(t(lang, 'phraseLast'));
+                    setPhraseMsg(null);
+                    app.removePhrase(p.id);
+                  }}
+                  style={s.iconBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={t(lang, 'deleteLbl')}
+                >
+                  <Icon name="minus" color={colors.muted} size={16} />
+                </Pressable>
+              </View>
+            );
+          })}
         </>
       ) : null}
 
@@ -611,6 +703,11 @@ const makeStyles = () =>
     input: { flex: 1, backgroundColor: 'transparent', color: colors.text, fontSize: font.body, lineHeight: leading.body, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderHi, paddingVertical: space.sm, minHeight: 40 },
     addBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceAlt, borderRadius: radius.sm },
     swatchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap', marginTop: space.sm },
+    phraseRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 46, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+    phraseText: { color: colors.textDim, fontSize: font.body, lineHeight: leading.body },
+    moreChip: { paddingHorizontal: 9, height: 28, justifyContent: 'center', borderRadius: 14, borderWidth: 1, borderColor: colors.borderHi },
+    moreChipText: { color: colors.muted, fontSize: font.tiny, lineHeight: leading.tiny, fontWeight: '700' },
+    iconBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
     ovChip: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: space.sm, height: 34, borderRadius: radius.sm, borderWidth: 1.5, borderColor: 'transparent', backgroundColor: colors.surfaceAlt },
     ovDot: { width: 12, height: 12, borderRadius: 3 },
     ovText: { color: colors.muted, fontSize: font.small, lineHeight: leading.small, fontWeight: '700' },

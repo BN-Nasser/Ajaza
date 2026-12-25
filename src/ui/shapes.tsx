@@ -37,7 +37,23 @@ export function ServiceShape({ shape, periods, today, progress, compact, rule, h
   const pct = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
   if (shape === 'band') return <ServiceBand periods={periods} today={today} height={height ?? (compact ? 10 : 14)} />;
   if (shape === 'tally') return <Tally periods={periods} today={today} progress={pct} compact={compact} height={height} />;
-  if (shape === 'ring') return <Dial progress={pct} compact={compact} sweep={360} tone={tone} label={label} />;
+  if (shape === 'ring') {
+    // The ring he asked for: the outer one is the whole service, the inner one is the period he
+    // is in right now, in that period's own colour. They move independently.
+    const cur = periods.find((p) => today >= p.start && today <= (p.end ?? today));
+    const share = cur ? (diffDays(cur.start, today) + 1) / Math.max(diffDays(cur.start, cur.end ?? today) + 1, 1) : 0;
+    return (
+      <Dial
+        progress={pct}
+        inner={Math.max(0, Math.min(1, share))}
+        innerTone={cur ? (cur.kind === 'stay' ? colors.stay : colors.leave) : colors.muted}
+        compact={compact}
+        sweep={360}
+        tone={tone}
+        label={label}
+      />
+    );
+  }
   if (shape === 'arc') return <Dial progress={pct} compact={compact} sweep={270} tone={tone} label={label} />;
   if (shape === 'halo') return <Halo periods={periods} today={today} progress={pct} compact={compact} tone={tone} label={label} />;
   if (shape === 'bezel') return <Bezel progress={pct} compact={compact} tone={tone} label={label} />;
@@ -52,12 +68,16 @@ export function ServiceShape({ shape, periods, today, progress, compact, rule, h
  */
 function Dial({
   progress,
+  inner,
+  innerTone,
   compact,
   sweep,
   tone,
   label,
 }: {
   progress: number;
+  inner?: number;
+  innerTone?: string;
   compact?: boolean;
   sweep: 360 | 270;
   tone?: string;
@@ -90,6 +110,22 @@ function Dial({
           strokeDasharray={`${filled} ${c}`}
           transform={`rotate(${start} ${cx} ${cy})`}
         />
+        {inner !== undefined ? (
+          <>
+            <Circle cx={cx} cy={cy} r={r - stroke - 7} stroke={colors.surfaceAlt} strokeWidth={Math.max(stroke - 5, 2)} fill="none" />
+            <Circle
+              cx={cx}
+              cy={cy}
+              r={r - stroke - 7}
+              stroke={innerTone ?? colors.leave}
+              strokeWidth={Math.max(stroke - 5, 2)}
+              strokeLinecap="round"
+              fill="none"
+              strokeDasharray={`${Math.max(2 * Math.PI * (r - stroke - 7) * inner, 0.5)} ${2 * Math.PI * (r - stroke - 7)}`}
+              transform={`rotate(${start} ${cx} ${cy})`}
+            />
+          </>
+        ) : null}
         {!compact && tone ? <Circle cx={dot.x} cy={dot.y} r={stroke * 0.46} fill={tone} /> : null}
       </Svg>
       {!compact ? (

@@ -2,6 +2,7 @@ import type { ISODate } from '../engine/dates.ts';
 import type { Pass, Period, Settings } from '../engine/cycle.ts';
 import type { Numerals } from '../num.ts';
 import { DEFAULT_APPEARANCE, type Appearance } from '../theme/appearance.ts';
+import type { Phrase } from '../quotes/pool.ts';
 
 export type Lang = 'ar' | 'en';
 
@@ -28,12 +29,16 @@ export interface AppData {
   appearance: Appearance;
   /** Bumped when the shipped default changes, so an existing choice is moved once and then left alone. */
   appearanceV?: number;
-  /** Lines he wrote himself, shown alongside the built-in verses and sentences. */
+  /** Lines he wrote himself. Kept from older files so nothing he wrote is lost on upgrade. */
   userQuotes?: string[];
+  /** The pool of lines the app draws from: his own, and the ones it ships, each with an id. */
+  phrases?: Phrase[];
+  /** Which version of the shipped list he already has, so a new one is merged once. */
+  phrasesSeeded?: number;
   /** The folder he picked for the weekly backup, as a SAF URI. */
   backupDir?: string;
   /** The settings tab he was last on, so settings opens where he left it. */
-  settingsTab?: 'service' | 'look' | 'notify' | 'data' | 'updates' | 'about';
+  settingsTab?: 'service' | 'look' | 'phrases' | 'notify' | 'data' | 'updates' | 'about';
 }
 
 export const EMPTY_DATA: AppData = {
@@ -51,3 +56,4 @@ export const EMPTY_DATA: AppData = {
 
 export type { ISODate, Numerals, Pass, Period, Settings };
 export type { Appearance };
+export type { Phrase };

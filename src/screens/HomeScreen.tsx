@@ -64,7 +64,7 @@ export function HomeScreen() {
   const s = data.settings;
   const h = homeSummary(plan, s, today);
   const totalDays = diffDays(s.startDate, s.endDate) + 1;
-  const q = quoteForDay(today, data.userQuotes ?? []);
+  const q = quoteForDay(today, data.phrases);
   const st = h.state;
   const cur = current >= 0 ? plan.periods[current] : null;
   const pct = `${digits(Math.round(h.progress * 100))}${ar ? '\u066A' : '%'}`;
@@ -207,6 +207,13 @@ export function HomeScreen() {
             <Text style={s2.heroUnit}>{unit}</Text>
           </View>
           <View style={[s2.heroRule, { backgroundColor: stateTone }]} />
+          {/* With the dial's centre carrying the service again, this line says only what the
+              inner arc means: the period he is in, and how far through it he is. */}
+          {(appearance.shape === 'ring' || appearance.shape === 'halo') && st.phase === 'in' ? (
+            <Text style={[s2.heroPeriod, { color: stateTone }]}>
+              {`${t(lang, st.kind)} \u2068${digits(Math.round(st.periodProgress * 100))}${ar ? '٪' : '%'}\u2069`}
+            </Text>
+          ) : null}
           {sub ? <Text style={[s2.heroSub, tabular]}>{sub}</Text> : null}
         </View>
 
@@ -529,6 +536,7 @@ const makeStyles = () =>
     heroUnit: { color: colors.textDim, fontSize: font.heading, lineHeight: leading.heading, fontWeight: '600', marginBottom: 8, flex: 1 },
     heroSub: { color: colors.muted, fontSize: font.label, lineHeight: leading.label, marginTop: space.md },
     heroRule: { width: 56, height: 2, borderRadius: 1, marginTop: space.md },
+    heroPeriod: { fontSize: font.tiny, lineHeight: leading.tiny, marginTop: space.sm },
 
     bandWrap: { marginTop: space.xxl },
     peek: { marginTop: space.sm, backgroundColor: colors.surfaceAlt, borderRadius: radius.sm, paddingVertical: space.sm, paddingHorizontal: space.md, gap: 3 },

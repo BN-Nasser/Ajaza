@@ -26,7 +26,8 @@ export type IconName =
   | 'medicalCross'
   | 'bolt'
   | 'ticket'
-  | 'info';
+  | 'info'
+  | 'quote';
 
 /**
  * One icon set for the whole app: every mark is drawn here as vector paths on the same
@@ -64,6 +65,12 @@ export function Icon({ name, color, size = 22, strokeWidth = 1.8 }: { name: Icon
       {name === 'plus' && <Path d="M12 5.2v13.6M5.2 12h13.6" {...p} />}
       {name === 'minus' && <Path d="M5.2 12h13.6" {...p} />}
       {name === 'check' && <Path d="M5 12.4l4.6 4.6L19 6.6" {...p} />}
+      {name === 'quote' && (
+        <>
+          <Path d="M9.2 6.6C6.6 8 5.2 10 5.2 12.6c0 2.2 1.2 3.6 3 3.6 1.6 0 2.8-1.1 2.8-2.7 0-1.5-1-2.6-2.5-2.6-.3 0-.6 0-.8.1.4-1.2 1.4-2.2 2.7-2.9z" {...p} />
+          <Path d="M17.4 6.6c-2.6 1.4-4 3.4-4 6 0 2.2 1.2 3.6 3 3.6 1.6 0 2.8-1.1 2.8-2.7 0-1.5-1-2.6-2.5-2.6-.3 0-.6 0-.8.1.4-1.2 1.4-2.2 2.7-2.9z" {...p} />
+        </>
+      )}
       {name === 'info' && (
         <>
           <Circle cx="12" cy="12" r="8.6" {...p} />

@@ -41,7 +41,7 @@ test('every stored verse has a surah name in both languages', () => {
 });
 
 test('his own lines join the sentence days and never replace a verse', () => {
-  const mine = ['جملة من عندي'];
+  const mine = [{ id: 'user:1', text: 'جملة من عندي', origin: 'user' as const }];
   const days = ['2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09'];
   for (const d of days) {
     assert.deepEqual(quoteForDay(d, mine).kind, quoteForDay(d).kind);

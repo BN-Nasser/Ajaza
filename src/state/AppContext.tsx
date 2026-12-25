@@ -12,6 +12,10 @@ import type { Period } from '../engine/cycle.ts';
 import { buildPlan, type Plan } from '../engine/cycle.ts';
 import { nameLog } from '../engine/names.ts';
 import { seedNames } from '../data/seedNames.ts';
+import { mergeShipped, newPhrase, type Phrase } from '../quotes/pool.ts';
+
+/** Bumped when a line is added to or removed from the shipped list. */
+const PHRASES_VERSION = 1;
 import { computeStats, type Stats } from '../engine/stats.ts';
 import { todayISO } from '../format.ts';
 import { addDays, diffDays } from '../engine/dates.ts';
@@ -51,7 +55,11 @@ interface Ctx {
   setWeekly(on: boolean): void;
   setCountdown(on: boolean): void;
   /** Remember which settings tab he is on, so it survives a trip home and a cold start. */
-  setSettingsTab(tab: 'service' | 'look' | 'notify' | 'data' | 'updates' | 'about'): void;
+  setSettingsTab(tab: 'service' | 'look' | 'phrases' | 'notify' | 'data' | 'updates' | 'about'): void;
+  addPhrase(text: string): boolean;
+  editPhrase(id: string, text: string): void;
+  removePhrase(id: string): void;
+  setPhraseMore(id: string, more: boolean): void;
   saveSettings(s: Settings): void;
   adjust(index: number, delta: number): boolean;
   endRunning(): void;
@@ -132,10 +140,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // His three known periods get their names once, by their start day, so the seed lands on the
       // record already imported on his phone. A name he typed is left alone.
       const seeded = seedNames(d.log, d.lang, d.numerals);
-      const next = seeded.changed ? { ...d, log: seeded.log } : d;
+      // His lines from an older build become phrases with stable ids, and any shipped line that
+      // is new in this build joins the pool once.
+      const carried: Phrase[] = (d.userQuotes ?? []).map((text, i) => ({ id: `user:carried-${i}`, text, origin: 'user' as const }));
+      const pool = mergeShipped(d.phrases ?? (carried.length ? carried : undefined), d.phrasesSeeded, PHRASES_VERSION);
+      const withPhrases = { ...d, phrases: pool, phrasesSeeded: PHRASES_VERSION };
+      const next = seeded.changed ? { ...withPhrases, log: seeded.log } : withPhrases;
       setRaw(next);
       rawRef.current = next;
-      if (seeded.changed) void store.save(next);
+      if (seeded.changed || next.phrases !== d.phrases || next.phrasesSeeded !== d.phrasesSeeded) void store.save(next);
       setReady(true);
     });
   }, []);
@@ -266,6 +279,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setWeekly: (weeklyPing) => commit({ ...data, weeklyPing }, false),
       setCountdown: (countdown) => commit({ ...data, countdown }, false),
       setSettingsTab: (settingsTab) => commit({ ...data, settingsTab }, false),
+      addPhrase: (text) => {
+        const clean = text.trim();
+        if (!clean) return false;
+        const phrases = [...(data.phrases ?? []), newPhrase(clean)];
+        commit({ ...data, phrases });
+        return true;
+      },
+      editPhrase: (id, text) => {
+        const clean = text.trim().slice(0, 200);
+        if (!clean) return;
+        commit({ ...data, phrases: (data.phrases ?? []).map((p) => (p.id === id ? { ...p, text: clean } : p)) });
+      },
+      removePhrase: (id) => commit({ ...data, phrases: (data.phrases ?? []).filter((p) => p.id !== id) }),
+      setPhraseMore: (id, more) =>
+        commit({ ...data, phrases: (data.phrases ?? []).map((p) => (p.id === id ? { ...p, more } : p)) }, false),
       saveSettings: (s) => commit({ ...data, settings: s, log: applySettings(data.settings, s, data.log) }),
       adjust: (index, delta) => {
         if (!data.settings) return false;
