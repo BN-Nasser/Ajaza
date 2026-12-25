@@ -27,7 +27,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-     />
+     
+    android:text="إجازة · ٦/١٥"/>
 </LinearLayout>
   <TextView
     android:id="@+id/w_big"
@@ -41,7 +42,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-     />
+     
+    android:text="٩"/>
   <TextView
     android:id="@+id/w_unit"
     android:layout_width="match_parent"
@@ -54,7 +56,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-     />
+     
+    android:text="يوم فاضل"/>
   <TextView
     android:id="@+id/w_sub"
     android:layout_width="match_parent"
@@ -67,7 +70,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-     />
+     
+    android:text="الرجوع ١ يناير"/>
   <TextView
     android:id="@+id/w_foot"
     android:layout_width="match_parent"
@@ -80,7 +84,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-     />
+     
+    android:text="باقي من الخدمة · ٢٥٠ يوم"/>
 
   <LinearLayout
     android:layout_width="match_parent"
@@ -107,7 +112,8 @@
     android:shadowColor="#CC000000"
     android:shadowRadius="6"
     android:shadowDx="0"
-    android:shadowDy="1" />
+    android:shadowDy="1" 
+    android:text="تقدم الخدمة"/>
 
     <TextView
       android:id="@+id/w_key_service_pct"
@@ -121,7 +127,8 @@
     android:shadowColor="#CC000000"
     android:shadowRadius="6"
     android:shadowDx="0"
-    android:shadowDy="1" />
+    android:shadowDy="1" 
+    android:text="٤٢٪"/>
 
     <View
       android:layout_width="10dp"
@@ -145,7 +152,8 @@
     android:shadowColor="#CC000000"
     android:shadowRadius="6"
     android:shadowDx="0"
-    android:shadowDy="1" />
+    android:shadowDy="1" 
+    android:text="إجازة"/>
 
     <TextView
       android:id="@+id/w_key_period_pct"
@@ -159,7 +167,8 @@
     android:shadowColor="#CC000000"
     android:shadowRadius="6"
     android:shadowDx="0"
-    android:shadowDy="1" />
+    android:shadowDy="1" 
+    android:text="٥٣٪"/>
   </LinearLayout>
 
   <TextView

@@ -5,6 +5,19 @@ export interface NativeUpdateResult {
   reason: string | null;
   reused: boolean;
   path: string | null;
+  /** `ready` means the file is down and checked but the install screen is still his to open. */
+  phase?: 'install' | 'ready' | 'error';
+}
+
+/** Where the update is, read from the download service rather than from this screen's memory. */
+export interface NativeUpdateStatus {
+  phase: 'idle' | 'download' | 'verify' | 'ready' | 'install' | 'error';
+  bytes: number;
+  total: number;
+  reason: string | null;
+  code: number;
+  updatedAt: number;
+  path: string | null;
 }
 
 interface ProgressEvent {
@@ -17,6 +30,8 @@ interface UpdaterApi {
   installUpdate(url: string, sha256: string, versionCode: number, fileName: string): Promise<NativeUpdateResult>;
   /** The version code Android has installed, which is not always the one this bundle was built with. */
   installedVersionCode?(): number;
+  updateStatus?(): NativeUpdateStatus;
+  openUpdateInstaller?(): Promise<boolean>;
   addListener(event: 'onUpdateProgress', listener: (e: ProgressEvent) => void): EventSubscription;
 }
 
@@ -48,6 +63,24 @@ export function installedVersionCode(): number | null {
   }
 }
 
+
+/** What the download service is doing right now, or null when this build has no service. */
+export function updateStatusNative(): NativeUpdateStatus | null {
+  try {
+    return api?.updateStatus?.() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Open Android's installer for a file that is already downloaded and checked. */
+export async function openInstallerNative(): Promise<boolean> {
+  try {
+    return (await api?.openUpdateInstaller?.()) === true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Download, verify and install through the Android side. The bytes never enter JavaScript:

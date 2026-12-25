@@ -27,4 +27,12 @@
   <string name="ajaza_empty_plan">الخطة لسه</string>
   <string name="ajaza_day_of">يوم %1$s من %2$s</string>
   <string name="ajaza_projected">متوقعة</string>
+  <string name="ajaza_upd_channel">تنزيل التحديث</string>
+  <string name="ajaza_upd_ready_channel">التحديث جاهز</string>
+  <string name="ajaza_upd_title">تحديث أجازة</string>
+  <string name="ajaza_upd_starting">بيبدأ التنزيل</string>
+  <string name="ajaza_upd_downloading">بينزل التحديث</string>
+  <string name="ajaza_upd_verify">بيتأكد من الملف</string>
+  <string name="ajaza_upd_ready">التحديث جاهز</string>
+  <string name="ajaza_upd_ready_body">دوس لتثبيت النسخة الجديدة</string>
 </resources>

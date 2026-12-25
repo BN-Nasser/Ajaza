@@ -20,7 +20,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-    android:layout_gravity="center_horizontal" />
+    android:layout_gravity="center_horizontal" 
+    android:text="٢٥"/>
   <TextView
     android:id="@+id/w_date_month"
     android:layout_width="match_parent"
@@ -33,7 +34,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-    android:layout_gravity="center_horizontal" />
+    android:layout_gravity="center_horizontal" 
+    android:text="ديسمبر"/>
   <TextView
     android:id="@+id/w_date_of"
     android:layout_width="match_parent"
@@ -46,7 +48,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-    android:layout_gravity="center_horizontal" />
+    android:layout_gravity="center_horizontal" 
+    android:text="يوم ٢٣ من ٢٧٣"/>
 
   <TextView
     android:id="@+id/w_empty"

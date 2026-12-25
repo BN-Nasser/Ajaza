@@ -120,7 +120,7 @@ export function UpdateScreen({ visible, onClose }: { visible: boolean; onClose()
           ) : null}
 
           {/* The full file: only when something native changed. */}
-          {up.state === 'available' || up.state === 'downloading' || up.state === 'paused' || up.state === 'verifying' || up.state === 'installing' || up.state === 'needPermission' || up.state === 'error' ? (
+          {up.state === 'available' || up.state === 'downloading' || up.state === 'paused' || up.state === 'verifying' || up.state === 'ready' || up.state === 'installing' || up.state === 'needPermission' || up.state === 'error' ? (
             <Card accent={colors.stay}>
               <View style={s.row}>
                 <Icon name="download" color={colors.stay} size={16} />
@@ -167,7 +167,13 @@ export function UpdateScreen({ visible, onClose }: { visible: boolean; onClose()
                   </View>
                   <View style={{ marginTop: 10 }}>
                     {up.state === 'downloading' ? (
-                      <Chip label={t(lang, 'pauseLbl')} onPress={() => void up.pause()} />
+                      up.native ? (
+                        // The service owns these bytes: it keeps going when the app is away, so
+                        // there is nothing here to pause, and saying so is better than a dead button.
+                        <Text style={[s.tiny, a]}>{t(lang, 'keepsRunning')}</Text>
+                      ) : (
+                        <Chip label={t(lang, 'pauseLbl')} onPress={() => void up.pause()} />
+                      )
                     ) : (
                       <Chip tone={colors.stay} label={t(lang, 'resumeLbl')} onPress={() => void up.resume()} />
                     )}
@@ -182,6 +188,14 @@ export function UpdateScreen({ visible, onClose }: { visible: boolean; onClose()
               ) : null}
 
               {up.state === 'verifying' ? <Text style={[s.body, a, { marginTop: 10 }]}>{t(lang, 'verifying')}</Text> : null}
+              {up.state === 'ready' ? (
+                <>
+                  <Text style={[s.body, a, { marginTop: 10 }]}>{t(lang, 'readyMsg')}</Text>
+                  <View style={{ marginTop: 10 }}>
+                    <Chip tone={colors.leave} label={t(lang, 'installNow')} onPress={() => void up.installNow()} />
+                  </View>
+                </>
+              ) : null}
               {up.state === 'installing' ? <Text style={[s.body, a, { marginTop: 10 }]}>{t(lang, 'opening')}</Text> : null}
               {up.state === 'needPermission' ? (
                 <>

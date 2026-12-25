@@ -24,28 +24,79 @@ class AjazaNativeModule : Module() {
     Events("onUpdateProgress")
 
     /**
-     * The APK update, on this side of the bridge: download, hash, verify and hand to the
-     * installer, all on one background thread. Resolves with what happened so the screen can
-     * say it plainly.
+     * The APK update. The download runs in a foreground service, so it keeps going when the app
+     * is not in front, and this call attaches to it: it reports progress until the service
+     * reaches a phase that ends the attempt. Calling it again while the same file is coming down
+     * attaches to the running download instead of starting a second one, which is what makes the
+     * sheet recover when the app comes back.
      */
     AsyncFunction("installUpdate") { url: String, sha256: String, versionCode: Int, fileName: String ->
-      val result = Updater.install(
-        ctx,
-        url,
-        sha256,
-        versionCode.toLong(),
-        fileName,
-        onPhase = { phase -> sendEvent("onUpdateProgress", mapOf("phase" to phase)) },
-        onBytes = { got, total ->
-          sendEvent("onUpdateProgress", mapOf("phase" to Updater.PHASE_DOWNLOAD, "bytes" to got, "total" to total))
-        },
-      )
-      mapOf(
-        "ok" to result.ok,
-        "reason" to result.reason,
-        "reused" to result.reused,
-        "path" to result.path,
-      )
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ctx.packageManager.canRequestPackageInstalls()) {
+        return@AsyncFunction mapOf("ok" to false, "reason" to "needPermission", "reused" to false, "path" to null, "phase" to "error")
+      }
+      // What the last attempt left behind must not be mistaken for this one.
+      ctx.getSharedPreferences(UpdateService.PREFS, Context.MODE_PRIVATE).edit()
+        .putString("phase", UpdateService.PHASE_DOWNLOAD)
+        .putString("reason", null)
+        .putLong("updatedAt", System.currentTimeMillis())
+        .apply()
+      UpdateService.start(ctx, url, sha256, versionCode.toLong(), fileName)
+      var lastPhase = ""
+      var lastBytes = -1L
+      var lastStamp = 0L
+      var idle = 0
+      while (true) {
+        val st = UpdateService.status(ctx)
+        val phase = st["phase"] as? String ?: UpdateService.PHASE_IDLE
+        val bytes = st["bytes"] as? Long ?: 0L
+        val total = st["total"] as? Long ?: 0L
+        if (phase == UpdateService.PHASE_DOWNLOAD) {
+          if (bytes != lastBytes || lastPhase != phase) {
+            lastBytes = bytes
+            lastPhase = phase
+            sendEvent("onUpdateProgress", mapOf("phase" to "download", "bytes" to bytes, "total" to total))
+          }
+        } else if (phase != lastPhase) {
+          lastPhase = phase
+          if (phase == UpdateService.PHASE_VERIFY) sendEvent("onUpdateProgress", mapOf("phase" to "verify"))
+        }
+        val stamp = st["updatedAt"] as? Long ?: 0L
+        // Nothing running, nothing written for ten seconds: the service never got going, and
+        // waiting on it would leave the sheet on a number that never moves.
+        if (!UpdateService.isRunning() && (phase == UpdateService.PHASE_IDLE || phase == UpdateService.PHASE_DOWNLOAD) && stamp == lastStamp) {
+          if (idle++ > 40) {
+            return@AsyncFunction mapOf("ok" to false, "reason" to "download", "reused" to false, "path" to null, "phase" to "error")
+          }
+        } else {
+          idle = 0
+        }
+        if (stamp != lastStamp) lastStamp = stamp
+        when (phase) {
+          UpdateService.PHASE_INSTALL -> return@AsyncFunction mapOf("ok" to true, "reason" to null, "reused" to true, "path" to st["path"], "phase" to "install")
+          UpdateService.PHASE_READY -> return@AsyncFunction mapOf("ok" to true, "reason" to null, "reused" to true, "path" to st["path"], "phase" to "ready")
+          UpdateService.PHASE_ERROR -> return@AsyncFunction mapOf("ok" to false, "reason" to (st["reason"] ?: "download"), "reused" to false, "path" to null, "phase" to "error")
+        }
+        Thread.sleep(250)
+      }
+      @Suppress("UNREACHABLE_CODE")
+      mapOf<String, Any?>()
+    }
+
+    /** Where the update is right now, so a sheet that opens late can still say something true. */
+    Function("updateStatus") { UpdateService.status(ctx) }
+
+    /** Open the install screen for a file that is already down and checked. */
+    AsyncFunction("openUpdateInstaller") {
+      val st = UpdateService.status(ctx)
+      val path = st["path"] as? String ?: return@AsyncFunction false
+      val apk = java.io.File(path)
+      val intent = Updater.installerIntent(ctx, apk) ?: return@AsyncFunction false
+      runCatching { ctx.startActivity(intent) }.isSuccess
+    }
+
+    Function("clearUpdateState") {
+      UpdateService.clear(ctx)
+      true
     }
 
     /**

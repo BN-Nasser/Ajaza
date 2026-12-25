@@ -27,7 +27,8 @@
     android:shadowColor="#CC000000"
     android:shadowRadius="6"
     android:shadowDx="0"
-    android:shadowDy="1" />
+    android:shadowDy="1" 
+    android:text="إجازة · ٦/١٥"/>
 
     <!-- The percentage is a period percentage, so it carries the period's dot. -->
     <View
@@ -49,7 +50,8 @@
     android:shadowColor="#CC000000"
     android:shadowRadius="6"
     android:shadowDx="0"
-    android:shadowDy="1" />
+    android:shadowDy="1" 
+    android:text="٥٣٪"/>
   </LinearLayout>
 
   <ProgressBar

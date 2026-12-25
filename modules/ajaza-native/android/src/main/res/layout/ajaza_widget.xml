@@ -15,7 +15,7 @@
     android:textSize="11sp"
     android:letterSpacing="0.08"
     android:maxLines="1"
-    android:text="أجازة" />
+    android:text="إجازة · ٦/١٥" />
   <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="0dp"
@@ -40,7 +40,7 @@
     android:shadowDx="0"
     android:shadowDy="1"
         android:maxLines="1"
-        android:text="—" />
+        android:text="٩" />
       <TextView
         android:id="@+id/ajaza_w_unit"
         android:layout_width="wrap_content"
@@ -49,7 +49,7 @@
         android:textColor="#8FA3B5"
         android:textSize="11sp"
         android:maxLines="1"
-        android:text="" />
+        android:text="يوم فاضل" />
     </LinearLayout>
     <LinearLayout
       android:layout_width="0dp"
@@ -65,7 +65,7 @@
         android:textColor="#C7D3DE"
         android:textSize="11sp"
         android:maxLines="1"
-        android:text="" />
+        android:text="الرجوع ١ يناير" />
       <TextView
         android:id="@+id/ajaza_w_foot"
         android:layout_width="match_parent"
@@ -75,7 +75,7 @@
         android:textColor="#6F8496"
         android:textSize="10sp"
         android:maxLines="1"
-        android:text="" />
+        android:text="باقي من الخدمة · ٢٥٠ يوم" />
     </LinearLayout>
   </LinearLayout>
 

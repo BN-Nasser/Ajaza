@@ -1,25 +1,23 @@
 package expo.modules.ajazanative
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Process
 import android.util.Base64
 import androidx.core.content.FileProvider
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 
 /**
- * The APK update, done on the Android side.
+ * The checks an update file has to pass before Android is asked to install it.
  *
- * The JavaScript path pulled the whole file into a JavaScript byte array and hashed it in
- * JavaScript, which costs minutes on a phone. Here the bytes stream from the network straight
- * into a file while the digest is updated as they pass, so the hash is free, and the same
- * thread then checks the package, the signing certificate and the version code before it hands
- * the file to the installer.
+ * The download itself lives in [UpdateService], so it can finish while the app is away. What is
+ * left here is the part that must not change with where the bytes came from: the hash, the
+ * package name, the signing certificate and the version code.
  */
 object Updater {
 
@@ -36,7 +34,7 @@ object Updater {
     return out.toString()
   }
 
-  private fun sha256Of(file: File): String {
+  fun sha256Of(file: File): String {
     val md = MessageDigest.getInstance("SHA-256")
     file.inputStream().use { input ->
       val buf = ByteArray(64 * 1024)
@@ -72,85 +70,15 @@ object Updater {
   }
 
   /**
-   * Download if needed, check, and open the installer. `onPhase` and `onBytes` are called from
-   * this thread; the caller turns them into events for JavaScript.
+   * The four checks, in the order that costs least first. A file that fails any of them is
+   * deleted, so a bad download can never be handed to the installer a second time.
    */
-  fun install(
-    context: Context,
-    url: String,
-    sha256: String,
-    versionCode: Long,
-    fileName: String,
-    onPhase: (String) -> Unit,
-    onBytes: (Long, Long) -> Unit,
-  ): Result {
-    val parsed = Uri.parse(url)
-    if (parsed.scheme != "https") return Result(false, "url", false, null)
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
-      return Result(false, "needPermission", false, null)
+  fun verifyArchive(context: Context, apk: File, sha256: String, versionCode: Long): Result {
+    if (!apk.exists()) return Result(false, "download", false, null)
+    if (!sha256Of(apk).equals(sha256, ignoreCase = true)) {
+      apk.delete()
+      return Result(false, "checksum", false, null)
     }
-
-    val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-    val apk = File(dir, fileName)
-
-    var reused = false
-    if (apk.exists() && sha256Of(apk).equals(sha256, ignoreCase = true)) {
-      reused = true
-      onPhase(PHASE_VERIFY)
-    } else {
-      // Anything left from an earlier attempt goes: a half file can never be resumed safely
-      // against a hash we have not matched yet.
-      dir.listFiles()?.forEach { it.delete() }
-      val part = File(dir, "$fileName.part")
-      onPhase(PHASE_DOWNLOAD)
-      val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-        connectTimeout = 20000
-        readTimeout = 30000
-        instanceFollowRedirects = true
-      }
-      try {
-        if (connection.responseCode != HttpURLConnection.HTTP_OK) return Result(false, "download", false, null)
-        val total = connection.contentLengthLong
-        val md = MessageDigest.getInstance("SHA-256")
-        var got = 0L
-        var lastReport = 0L
-        connection.inputStream.use { input ->
-          part.outputStream().use { out ->
-            val buf = ByteArray(64 * 1024)
-            while (true) {
-              val n = input.read(buf)
-              if (n <= 0) break
-              out.write(buf, 0, n)
-              md.update(buf, 0, n)
-              got += n
-              if (got - lastReport >= 500 * 1024) {
-                lastReport = got
-                onBytes(got, total)
-              }
-            }
-          }
-        }
-        onBytes(got, if (total > 0) total else got)
-        onPhase(PHASE_VERIFY)
-        if (hex(md.digest()) != sha256.lowercase()) {
-          part.delete()
-          return Result(false, "checksum", false, null)
-        }
-        if (!part.renameTo(apk)) {
-          part.delete()
-          return Result(false, "store", false, null)
-        }
-      } catch (e: Exception) {
-        // The half file stays out of the way; the next attempt starts clean.
-        File(dir, "$fileName.part").delete()
-        return Result(false, "download", false, null)
-      } finally {
-        connection.disconnect()
-      }
-    }
-
-    onPhase(PHASE_VERIFY)
     @Suppress("DEPRECATION")
     val archive = context.packageManager.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
     if (archive == null || archive.packageName != context.packageName) {
@@ -175,15 +103,36 @@ object Updater {
       apk.delete()
       return Result(false, "same", false, null)
     }
+    return Result(true, null, true, apk.absolutePath)
+  }
 
-    onPhase(PHASE_INSTALL)
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.ajazaupdates", apk)
-    val intent = Intent(Intent.ACTION_VIEW).apply {
+  /**
+   * The install screen, over a content:// URI from our own provider. A file:// URI throws on any
+   * modern Android, and a content URI without the read grant shows the installer nothing.
+   */
+  fun installerIntent(context: Context, apk: File): Intent? {
+    if (!apk.exists()) return null
+    val uri: Uri = runCatching {
+      FileProvider.getUriForFile(context, "${context.packageName}.ajazaupdates", apk)
+    }.getOrNull() ?: return null
+    return Intent(Intent.ACTION_VIEW).apply {
       setDataAndType(uri, "application/vnd.android.package-archive")
       addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
       addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
-    context.startActivity(intent)
-    return Result(true, null, reused, apk.absolutePath)
+  }
+
+  /**
+   * Android refuses to open an install screen from an app that is not in front of the user, and it
+   * refuses silently - which is why a download that finished while the app was away ended with
+   * nothing on screen. So the installer is only opened directly when we are in front; otherwise
+   * the finished file waits behind a notification the user taps, which is allowed.
+   */
+  fun openInstallerIfForeground(context: Context, apk: File): Boolean {
+    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
+    val importance = manager.runningAppProcesses?.firstOrNull { it.pid == Process.myPid() }?.importance
+    if (importance != ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) return false
+    val intent = installerIntent(context, apk) ?: return false
+    return runCatching { context.startActivity(intent) }.isSuccess
   }
 }

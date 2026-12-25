@@ -5,7 +5,7 @@ import { androidPlatform, startApkDownload, type ResumableDownload } from './pla
 import { fetchLatest, isNewer, type UpdateInfo } from './check.ts';
 import { otaApply, otaCheck, otaFetch, otaStatus, type OtaCheck, type OtaStatus } from './ota.ts';
 import { speedEta, type ProgressSample } from './eta.ts';
-import { hasNativeUpdater, installUpdateNative, installedVersionCode } from '../native/updater.ts';
+import { hasNativeUpdater, installUpdateNative, installedVersionCode, openInstallerNative, updateStatusNative } from '../native/updater.ts';
 import { shouldUseNative } from './choice.ts';
 import { MANIFEST_URL, VERSION_CODE } from '../version.ts';
 
@@ -20,6 +20,7 @@ export type UpdateState =
   | 'downloading'
   | 'paused'
   | 'verifying'
+  | 'ready'
   | 'installing'
   | 'needPermission'
   | 'error';
@@ -47,6 +48,10 @@ export function useUpdater(autoCheck = true) {
   /** How long each step of the last APK update took, in milliseconds. Measured, not estimated. */
   const [timings, setTimings] = useState<{ download: number; verify: number; install: number } | null>(null);
   const [reason, setReason] = useState<'noChecksum' | 'size' | 'download' | 'checksum' | 'install' | 'package' | 'signer' | 'older' | 'same' | null>(null);
+  /** True while the download belongs to the Android service rather than to this screen. */
+  const [native, setNative] = useState(false);
+  const stateRef = useRef<UpdateState>('idle');
+  stateRef.current = state;
 
   // What is actually installed, not what this bundle was built as: an OTA can land on an APK
   // that is newer than the JS inside it, and comparing against the bundle offers a downgrade.
@@ -83,14 +88,6 @@ export function useUpdater(autoCheck = true) {
     if (autoCheck) void check();
   }, [autoCheck, check]);
 
-  // A release published while the app sat open should still reach him: re-check on the way back in.
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'active' && Date.now() - lastCheck.current > 6 * 3600 * 1000) void check();
-    });
-    return () => sub.remove();
-  }, [check]);
-
   const resetProgress = () => {
     samples.current = [];
     setBytes(0);
@@ -111,6 +108,7 @@ export function useUpdater(autoCheck = true) {
     if (!info || !isNewer(info, installed.current)) return;
     resetProgress();
     setReason(null);
+    setNative(true);
     setState('downloading');
     setTotal(info.size ?? 0);
     const name = `ajaza-${info.versionName}.apk`;
@@ -140,7 +138,7 @@ export function useUpdater(autoCheck = true) {
             setState('installing');
           }
         });
-        if (r.ok) return setState('installing');
+        if (r.ok) return setState(r.phase === 'ready' ? 'ready' : 'installing');
         if (r.reason === 'needPermission') {
           setReason('install');
           return setState('needPermission');
@@ -191,7 +189,12 @@ export function useUpdater(autoCheck = true) {
   }, []);
 
   const resume = useCallback(async () => {
-    if (!handle.current) return;
+    if (!handle.current) {
+      // The bytes are in the service, not here: asking for the update again picks the file up
+      // where it stopped instead of starting over.
+      await start();
+      return;
+    }
     try {
       setState('downloading');
       await handle.current.resume();
@@ -199,7 +202,51 @@ export function useUpdater(autoCheck = true) {
       setReason('download');
       setState('error');
     }
+  }, [start]);
+
+  /** The file is down and checked; this is the tap that opens Android's installer. */
+  const installNow = useCallback(async () => {
+    setState('installing');
+    const opened = await openInstallerNative();
+    if (!opened) {
+      setReason('install');
+      setState('error');
+    }
   }, []);
+
+  // Coming back to the app: a download that was running when he left is still running in the
+  // service. Attach to it, or show what it finished, rather than leaving the sheet on an old number.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active') return;
+      const live = updateStatusNative();
+      if (live && (live.phase === 'download' || live.phase === 'verify')) {
+        const s0 = stateRef.current;
+        if (s0 !== 'downloading' && s0 !== 'verifying') void start();
+        return;
+      }
+      if (live && live.phase === 'ready') return setState('ready');
+      if (live && live.phase === 'install') return setState('installing');
+      if (Date.now() - lastCheck.current > 6 * 3600 * 1000) void check();
+    });
+    return () => sub.remove();
+  }, [check, start]);
+
+  // A number that stopped moving is not a download in progress. Ask the service, and say so.
+  useEffect(() => {
+    if (state !== 'downloading') return;
+    const id = setInterval(() => {
+      const live = updateStatusNative();
+      if (!live) return;
+      if (live.phase === 'ready') return setState('ready');
+      if (live.phase === 'error') {
+        setReason('download');
+        return setState('error');
+      }
+      if (live.phase === 'download' && live.updatedAt > 0 && Date.now() - live.updatedAt > 15000) setState('paused');
+    }, 5000);
+    return () => clearInterval(id);
+  }, [state]);
 
   /** Restart into the downloaded bundle. Android also applies it on the next cold start by itself. */
   const applyOta = useCallback(async () => {
@@ -235,6 +282,9 @@ export function useUpdater(autoCheck = true) {
     install,
     pause,
     resume,
+    installNow,
+    /** True when the download is the Android service's, which cannot be paused from here. */
+    native,
     applyOta,
     openInstallSettings,
   };

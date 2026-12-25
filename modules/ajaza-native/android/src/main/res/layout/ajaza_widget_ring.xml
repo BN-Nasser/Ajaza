@@ -14,6 +14,7 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:scaleType="fitCenter"
+    android:src="@drawable/ajaza_preview_dial"
     android:contentDescription="@string/ajaza_widget_ring_name" />
 
   <LinearLayout
@@ -34,7 +35,8 @@
       android:shadowColor="#CC000000"
       android:shadowRadius="6"
       android:shadowDx="0"
-      android:shadowDy="1" />
+      android:shadowDy="1" 
+    android:text="إجازة · ٦/١٥"/>
 
     <TextView
       android:id="@+id/w_sub"
@@ -48,7 +50,8 @@
       android:shadowColor="#CC000000"
       android:shadowRadius="6"
       android:shadowDx="0"
-      android:shadowDy="1" />
+      android:shadowDy="1" 
+    android:text="الرجوع ١ يناير"/>
 
     <LinearLayout
       android:layout_width="match_parent"
@@ -75,7 +78,8 @@
         android:shadowColor="#CC000000"
         android:shadowRadius="6"
         android:shadowDx="0"
-        android:shadowDy="1" />
+        android:shadowDy="1" 
+    android:text="تقدم الخدمة"/>
 
       <TextView
         android:id="@+id/w_key_service_pct"
@@ -89,7 +93,8 @@
         android:shadowColor="#CC000000"
         android:shadowRadius="6"
         android:shadowDx="0"
-        android:shadowDy="1" />
+        android:shadowDy="1" 
+    android:text="٤٢٪"/>
     </LinearLayout>
 
     <LinearLayout
@@ -117,7 +122,8 @@
         android:shadowColor="#CC000000"
         android:shadowRadius="6"
         android:shadowDx="0"
-        android:shadowDy="1" />
+        android:shadowDy="1" 
+    android:text="إجازة"/>
 
       <TextView
         android:id="@+id/w_key_period_pct"
@@ -131,7 +137,8 @@
         android:shadowColor="#CC000000"
         android:shadowRadius="6"
         android:shadowDx="0"
-        android:shadowDy="1" />
+        android:shadowDy="1" 
+    android:text="٥٣٪"/>
     </LinearLayout>
 
       <TextView

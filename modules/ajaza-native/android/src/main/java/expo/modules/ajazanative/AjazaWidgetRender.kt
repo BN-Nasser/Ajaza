@@ -219,10 +219,11 @@ object AjazaWidgetRender {
   }
 
   private fun text(views: RemoteViews, id: Int, value: String, colour: String) {
-    if (value.isEmpty()) return
+    // An empty value clears the field. The layouts carry sample text so the launcher's picker has
+    // something to draw, and that sample must never survive the first real draw.
     runCatching {
       views.setTextViewText(id, value)
-      views.setTextColor(id, Color.parseColor(colour))
+      if (value.isNotEmpty()) views.setTextColor(id, Color.parseColor(colour))
     }
   }
 

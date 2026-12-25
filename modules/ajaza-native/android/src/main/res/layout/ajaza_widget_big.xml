@@ -20,7 +20,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-    android:letterSpacing="0.04" />
+    android:letterSpacing="0.04" 
+    android:text="إجازة · ٦/١٥"/>
   <TextView
     android:id="@+id/w_big"
     android:layout_width="match_parent"
@@ -33,7 +34,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-     />
+     
+    android:text="٩"/>
   <TextView
     android:id="@+id/w_unit"
     android:layout_width="match_parent"
@@ -46,7 +48,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-     />
+     
+    android:text="يوم فاضل"/>
   <TextView
     android:id="@+id/w_sub"
     android:layout_width="match_parent"
@@ -59,7 +62,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-     />
+     
+    android:text="الرجوع ١ يناير"/>
 
   <TextView
     android:id="@+id/w_empty"

@@ -21,7 +21,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-     />
+     
+    android:text="الرجوع للوحدة"/>
   <TextView
     android:id="@+id/w_next_in"
     android:layout_width="match_parent"
@@ -34,7 +35,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-     />
+     
+    android:text="٧"/>
 </LinearLayout>
   <TextView
     android:id="@+id/w_next_date"
@@ -48,7 +50,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-    android:gravity="end" />
+    android:gravity="end" 
+    android:text="١ يناير"/>
 
   <TextView
     android:id="@+id/w_empty"

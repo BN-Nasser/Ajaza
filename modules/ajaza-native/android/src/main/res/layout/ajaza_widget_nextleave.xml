@@ -20,7 +20,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-    android:layout_gravity="center_horizontal" />
+    android:layout_gravity="center_horizontal" 
+    android:text="متوقعة"/>
   <TextView
     android:id="@+id/w_nextleave_date"
     android:layout_width="match_parent"
@@ -33,7 +34,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-    android:layout_gravity="center_horizontal" />
+    android:layout_gravity="center_horizontal" 
+    android:text="١٧ يناير"/>
   <TextView
     android:id="@+id/w_nextleave_in"
     android:layout_width="match_parent"
@@ -46,7 +48,8 @@
     android:shadowRadius="6"
     android:shadowDx="0"
     android:shadowDy="1"
-    android:layout_gravity="center_horizontal" />
+    android:layout_gravity="center_horizontal" 
+    android:text="٢٣"/>
 
   <TextView
     android:id="@+id/w_empty"
