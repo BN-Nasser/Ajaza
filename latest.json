@@ -1,8 +1,8 @@
 {
-  "versionCode": 44,
-  "versionName": "0.8.4",
-  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.8.4/Ajaza-0.8.4.apk",
-  "sha256": "2b057337840d3dc777306671880caa83febfe6e33200e15b3046fb5ecf837229",
-  "size": 33311970,
-  "notes": "Ajaza 0.8.4 (build 44): the in-app update is now native - download, hash check, signer check and install happen in one background pass, so updating no longer sits on the checking screen for minutes."
+  "versionCode": 45,
+  "versionName": "0.8.5",
+  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.8.5/Ajaza-0.8.5.apk",
+  "sha256": "0d9a92757ee58abb112e54d21bb7e6953148d5f510eed2b2a91da7ea6ed5c490",
+  "size": 33322622,
+  "notes": "Ajaza 0.8.5 (build 45): colour rings separated so each state keeps its own colour."
 }
