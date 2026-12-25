@@ -294,7 +294,7 @@ class AjazaNativeModule : Module() {
     /** The ten designs, by the name the app knows them by, with the class Android knows them by. */
     val DESIGNS: Map<String, Class<*>> = mapOf(
       "big" to AjazaBigWidget::class.java,
-      "ring" to AjazaRingWidget::class.java,
+      "ring" to AjazaDialWidget::class.java,
       "card" to AjazaCardWidget::class.java,
       "next" to AjazaNextWidget::class.java,
       "leaves" to AjazaLeavesWidget::class.java,
