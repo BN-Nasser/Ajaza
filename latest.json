@@ -1,8 +1,8 @@
 {
-  "versionCode": 51,
-  "versionName": "0.9.1",
-  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.9.1/Ajaza-0.9.1.apk",
-  "sha256": "46a8caddd7a145a02b50ac0ac687cfd4042165eced8dd54f9704f7481775f673",
-  "size": 33354854,
-  "notes": "Ajaza 0.9.1 (build 51): the record key sits under the dial on every shape, هالتان shows service outside and the current period inside, the three ring colours are independent, and الرئيسية has an update card."
+  "versionCode": 52,
+  "versionName": "0.9.2",
+  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.9.2/Ajaza-0.9.2.apk",
+  "sha256": "3fb841e767f047d8b57fdcde16da7d2a136aeeea81d1345632783b7edc37c119",
+  "size": 33355162,
+  "notes": "Ajaza 0.9.2 (build 52): the date is re-read every minute while the app is in front, so the page turns at midnight and a clock or timezone change no longer needs the app reopened; the pinned countdown clears itself at zero."
 }
