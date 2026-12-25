@@ -15,9 +15,20 @@ export const series: Record<
   | 'ink'
   | 'cool'
   | 'warm'
-  | 'signature'
+  | 'midnight'
+  | 'emerald'
+  | 'galaxy'
+  | 'teal'
+  | 'rose'
+  | 'graphite'
+  | 'arctic'
+  | 'gold'
   | 'indigo'
-  | 'clay'
+  | 'slate'
+  | 'steel'
+  | 'linen'
+  | 'jewel'
+  | 'mono'
   | 'sand'
   | 'slate'
   | 'olive'
@@ -34,16 +45,36 @@ export const series: Record<
   cool: { stay: '#7FA6D8', leave: '#5FC2B0', ramadan: '#A98FD6', pass: '#D9DEE4' },
   /** Warm: amber, olive, rose, sand. */
   warm: { stay: '#E8A33D', leave: '#9BAE5A', ramadan: '#C98BB0', pass: '#D8CBB4' },
-  /** Signature: brass on a deep olive-black, jade for leave. The app's own colour. */
-  signature: { stay: '#C8A45C', leave: '#6FA98B', ramadan: '#A98FD6', pass: '#8E7F62' },
-  /** Indigo: parchment gold on midnight blue, sea green. */
-  indigo: { stay: '#D9C9A3', leave: '#5FA8A0', ramadan: '#9C8CD6', pass: '#7C86A8' },
-  /** Clay: terracotta on warm charcoal, sage. */
-  clay: { stay: '#D08A5A', leave: '#86A87A', ramadan: '#C99BB4', pass: '#9A8271' },
+  /** Midnight Blue - his default. */
+  midnight: { stay: '#4F8CFF', leave: '#78A9FF', ramadan: '#A78BFA', pass: '#5F7391' },
+  /** Emerald. */
+  emerald: { stay: '#10B981', leave: '#34D399', ramadan: '#A78BFA', pass: '#4E7A6B' },
+  /** Purple Galaxy. */
+  galaxy: { stay: '#8B5CF6', leave: '#A78BFA', ramadan: '#2DD4BF', pass: '#5B5578' },
+  /** Teal Ocean. */
+  teal: { stay: '#0D9488', leave: '#2DD4BF', ramadan: '#A78BFA', pass: '#4F6F72' },
+  /** Rose Wine. */
+  rose: { stay: '#BE567B', leave: '#E879A0', ramadan: '#7FA6D8', pass: '#7C5A66' },
+  /** Graphite Orange. */
+  graphite: { stay: '#EA7A35', leave: '#FF9B54', ramadan: '#7FA6D8', pass: '#6E6A66' },
+  /** Arctic Cyan. */
+  arctic: { stay: '#0891B2', leave: '#38BDF8', ramadan: '#A78BFA', pass: '#4E6B7A' },
+  /** Gold Luxury. */
+  gold: { stay: '#B89645', leave: '#D9B765', ramadan: '#8E9AD6', pass: '#6E6650' },
+  /** Indigo. */
+  indigo: { stay: '#6366F1', leave: '#818CF8', ramadan: '#2DD4BF', pass: '#5A5E80' },
+  /** Slate Minimal. */
+  slate: { stay: '#94A3B8', leave: '#CBD5E1', ramadan: '#A78BFA', pass: '#5C6672' },
+  /** Steel: cool. Blue-grey ground, steel and a quiet sea green. */
+  steel: { stay: '#7FA0C4', leave: '#5FA394', ramadan: '#A98FD6', pass: '#7C8794' },
+  /** Linen: warm neutral. Bone and muted brass on a warm near-black. */
+  linen: { stay: '#C0A472', leave: '#8C9C7A', ramadan: '#A892B8', pass: '#6E7C8A' },
+  /** Jewel: deep. Emerald and amethyst, both held back. */
+  jewel: { stay: '#5E9C8C', leave: '#8E7BB5', ramadan: '#C0937A', pass: '#4F6B8A' },
+  /** Mono: near-monochrome. Bone and stone, one accent when the state needs it. */
+  mono: { stay: '#D6D0C2', leave: '#9A9488', ramadan: '#7E786D', pass: '#5F5A52' },
   /** Sand: brass, sage, dusty violet, clay. The desert at noon, read quietly. */
   sand: { stay: '#C9A227', leave: '#7C9A6B', ramadan: '#A98FD6', pass: '#A98A6B' },
-  /** Slate: steel blue, sea green, periwinkle, graphite. Cold light on a grey page. */
-  slate: { stay: '#8FA3B5', leave: '#5FB59A', ramadan: '#9C8CD6', pass: '#6E7B88' },
   /** Olive: brass-green, moss, rose, stone. A field kit, not a dashboard. */
   olive: { stay: '#B5A642', leave: '#5E8C4F', ramadan: '#C98BB0', pass: '#8A8F6B' },
   /** Plum: violet, jade, gold, mauve. Evening, with one warm mark. */
@@ -70,6 +101,62 @@ export interface Page {
   muted: string;
 }
 
+/** Mix two colours: t = 0 gives a, t = 1 gives b. */
+export function mix(a: string, b: string, t: number): string {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+  const c = pa.map((v, i) => Math.round(v + (pb[i] - v) * t));
+  return '#' + c.map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * A whole page derived from four numbers a theme actually declares: background, surface,
+ * primary and secondary. Raised surfaces, hairlines and the three text weights are mixed from
+ * those, so a new theme is four colours and never a pile of hand-picked greys.
+ */
+export function derivePage(bg: string, surface: string, primary: string, mode: 'dark' | 'light'): Page {
+  if (mode === 'dark') {
+    return {
+      bg,
+      surface,
+      surfaceAlt: mix(surface, '#FFFFFF', 0.06),
+      surfaceHi: mix(surface, '#FFFFFF', 0.12),
+      border: mix(surface, '#FFFFFF', 0.1),
+      borderHi: mix(surface, '#FFFFFF', 0.22),
+      text: mix(primary, '#FFFFFF', 0.9),
+      textDim: mix(primary, '#FFFFFF', 0.68),
+      muted: mix(primary, '#FFFFFF', 0.44),
+    };
+  }
+  // The light page keeps the theme's hue: paper mixed from the surface, ink from the primary.
+  const paper = mix(surface, '#FFFFFF', 0.9);
+  return {
+    bg: paper,
+    surface: mix(surface, '#FFFFFF', 0.95),
+    surfaceAlt: mix(surface, '#FFFFFF', 0.84),
+    surfaceHi: mix(surface, '#FFFFFF', 0.74),
+    border: mix(surface, '#FFFFFF', 0.7),
+    borderHi: mix(surface, '#FFFFFF', 0.56),
+    text: mix(primary, '#0A0A0A', 0.86),
+    textDim: mix(primary, '#0A0A0A', 0.6),
+    muted: mix(primary, '#0A0A0A', 0.35),
+  };
+}
+
+/** The ten themes he specified, as the four numbers each one declares. */
+export const THEMES = {
+  midnight: { primary: '#4F8CFF', secondary: '#78A9FF', bg: '#0B1020', surface: '#151D32' },
+  emerald: { primary: '#10B981', secondary: '#34D399', bg: '#0B1412', surface: '#14231E' },
+  galaxy: { primary: '#8B5CF6', secondary: '#A78BFA', bg: '#100D1C', surface: '#1C1730' },
+  teal: { primary: '#0D9488', secondary: '#2DD4BF', bg: '#081619', surface: '#10272B' },
+  rose: { primary: '#BE567B', secondary: '#E879A0', bg: '#180E14', surface: '#291720' },
+  graphite: { primary: '#EA7A35', secondary: '#FF9B54', bg: '#111315', surface: '#1C2024' },
+  arctic: { primary: '#0891B2', secondary: '#38BDF8', bg: '#0A1118', surface: '#121F2B' },
+  gold: { primary: '#B89645', secondary: '#D9B765', bg: '#12110D', surface: '#201E17' },
+  indigo: { primary: '#6366F1', secondary: '#818CF8', bg: '#0E1020', surface: '#191D35' },
+  slate: { primary: '#94A3B8', secondary: '#CBD5E1', bg: '#101418', surface: '#1B2229' },
+} as const;
+
 /**
  * Each palette carries its own page as well as its own colours. A sand theme with pure white
  * type reads as a mistake, and a paper theme with ink from another palette reads as a different
@@ -92,25 +179,35 @@ export const inks: Record<string, { dark: Page; light: Page }> = {
     dark: { bg: '#0C0A08', surface: '#171310', surfaceAlt: '#1F1915', surfaceHi: '#29211B', border: '#2A211A', borderHi: '#40332A', text: '#F6EFE4', textDim: '#D8CBB8', muted: '#9A8B79' },
     light: { bg: '#F6F1E6', surface: '#FCF8EF', surfaceAlt: '#EFE6D6', surfaceHi: '#E2D7C3', border: '#DCD0BB', borderHi: '#C1B296', text: '#17130C', textDim: '#3A3226', muted: '#6B6152' },
   },
-  signature: {
-    dark: { bg: '#080A09', surface: '#111513', surfaceAlt: '#181E1A', surfaceHi: '#212822', border: '#1F2721', borderHi: '#354034', text: '#EFE7D6', textDim: '#D2C9B4', muted: '#8F8A76' },
-    light: { bg: '#F3EEE1', surface: '#FBF6EA', surfaceAlt: '#E9E1CE', surfaceHi: '#DBD1B8', border: '#D6CBB1', borderHi: '#B9AC8D', text: '#12140F', textDim: '#33362B', muted: '#615C4C' },
+  midnight: { dark: derivePage(THEMES.midnight.bg, THEMES.midnight.surface, THEMES.midnight.primary, 'dark'), light: derivePage(THEMES.midnight.bg, THEMES.midnight.surface, THEMES.midnight.primary, 'light') },
+  emerald: { dark: derivePage(THEMES.emerald.bg, THEMES.emerald.surface, THEMES.emerald.primary, 'dark'), light: derivePage(THEMES.emerald.bg, THEMES.emerald.surface, THEMES.emerald.primary, 'light') },
+  galaxy: { dark: derivePage(THEMES.galaxy.bg, THEMES.galaxy.surface, THEMES.galaxy.primary, 'dark'), light: derivePage(THEMES.galaxy.bg, THEMES.galaxy.surface, THEMES.galaxy.primary, 'light') },
+  teal: { dark: derivePage(THEMES.teal.bg, THEMES.teal.surface, THEMES.teal.primary, 'dark'), light: derivePage(THEMES.teal.bg, THEMES.teal.surface, THEMES.teal.primary, 'light') },
+  rose: { dark: derivePage(THEMES.rose.bg, THEMES.rose.surface, THEMES.rose.primary, 'dark'), light: derivePage(THEMES.rose.bg, THEMES.rose.surface, THEMES.rose.primary, 'light') },
+  graphite: { dark: derivePage(THEMES.graphite.bg, THEMES.graphite.surface, THEMES.graphite.primary, 'dark'), light: derivePage(THEMES.graphite.bg, THEMES.graphite.surface, THEMES.graphite.primary, 'light') },
+  arctic: { dark: derivePage(THEMES.arctic.bg, THEMES.arctic.surface, THEMES.arctic.primary, 'dark'), light: derivePage(THEMES.arctic.bg, THEMES.arctic.surface, THEMES.arctic.primary, 'light') },
+  gold: { dark: derivePage(THEMES.gold.bg, THEMES.gold.surface, THEMES.gold.primary, 'dark'), light: derivePage(THEMES.gold.bg, THEMES.gold.surface, THEMES.gold.primary, 'light') },
+  indigo: { dark: derivePage(THEMES.indigo.bg, THEMES.indigo.surface, THEMES.indigo.primary, 'dark'), light: derivePage(THEMES.indigo.bg, THEMES.indigo.surface, THEMES.indigo.primary, 'light') },
+  slate: { dark: derivePage(THEMES.slate.bg, THEMES.slate.surface, THEMES.slate.primary, 'dark'), light: derivePage(THEMES.slate.bg, THEMES.slate.surface, THEMES.slate.primary, 'light') },
+  steel: {
+    dark: { bg: '#07090C', surface: '#0F1319', surfaceAlt: '#151A22', surfaceHi: '#1D232D', border: '#1A212B', borderHi: '#2C3745', text: '#E9E7E1', textDim: '#C5C2B9', muted: '#8A8C8F' },
+    light: { bg: '#EEF0F3', surface: '#F7F8FA', surfaceAlt: '#E2E5EA', surfaceHi: '#D3D7DE', border: '#CBD0D7', borderHi: '#AEB4BE', text: '#0F1115', textDim: '#2E3238', muted: '#5F646B' },
   },
-  indigo: {
-    dark: { bg: '#080912', surface: '#0F1120', surfaceAlt: '#15182B', surfaceHi: '#1D2136', border: '#1B1F33', borderHi: '#2F3550', text: '#E9E6F2', textDim: '#C4C1D4', muted: '#878AA0' },
-    light: { bg: '#EEEFF5', surface: '#F7F8FC', surfaceAlt: '#E3E5EF', surfaceHi: '#D5D8E6', border: '#CDD0E0', borderHi: '#AFB4CA', text: '#0E1018', textDim: '#2C2F3E', muted: '#5B5F72' },
+  linen: {
+    dark: { bg: '#0B0A08', surface: '#15130F', surfaceAlt: '#1D1A15', surfaceHi: '#26221B', border: '#282219', borderHi: '#3D3527', text: '#F1ECDF', textDim: '#D3CCBC', muted: '#918976' },
+    light: { bg: '#F5F1E7', surface: '#FCF9F1', surfaceAlt: '#EDE7D9', surfaceHi: '#DFD7C5', border: '#D8D0BE', borderHi: '#BCB29B', text: '#15130D', textDim: '#37332A', muted: '#68614F' },
   },
-  clay: {
-    dark: { bg: '#0C0907', surface: '#16110D', surfaceAlt: '#1E1712', surfaceHi: '#271E17', border: '#2A1F17', borderHi: '#403024', text: '#F2E9DD', textDim: '#D8C9B6', muted: '#9C8A76' },
-    light: { bg: '#F5EEE5', surface: '#FCF6ED', surfaceAlt: '#EFE2D5', surfaceHi: '#E2D2C1', border: '#DBCAB8', borderHi: '#C1AB95', text: '#171009', textDim: '#3A2B20', muted: '#6B5848' },
+  jewel: {
+    dark: { bg: '#070A09', surface: '#0E1413', surfaceAlt: '#141B19', surfaceHi: '#1C2422', border: '#19211F', borderHi: '#2B3734', text: '#E8EAE5', textDim: '#C2C7BF', muted: '#87908A' },
+    light: { bg: '#EFF2EF', surface: '#F8FAF7', surfaceAlt: '#E3E8E2', surfaceHi: '#D4DAD3', border: '#CCD2CB', borderHi: '#AEB6AD', text: '#0E1211', textDim: '#2C3230', muted: '#5D6560' },
+  },
+  mono: {
+    dark: { bg: '#0A0A0A', surface: '#131313', surfaceAlt: '#1A1A1A', surfaceHi: '#232323', border: '#242424', borderHi: '#363636', text: '#EDEAE3', textDim: '#C9C5BC', muted: '#8A8579' },
+    light: { bg: '#F2F1ED', surface: '#FAF9F6', surfaceAlt: '#E7E5DF', surfaceHi: '#D8D5CD', border: '#D1CEC6', borderHi: '#B4B0A6', text: '#121211', textDim: '#33322F', muted: '#635F57' },
   },
   sand: {
     dark: { bg: '#0C0B07', surface: '#16140E', surfaceAlt: '#1E1B13', surfaceHi: '#27231A', border: '#292418', borderHi: '#3E3726', text: '#F3EAD6', textDim: '#D6CAB0', muted: '#9C9077' },
     light: { bg: '#F6F1E4', surface: '#FCF8EE', surfaceAlt: '#EEE6D4', surfaceHi: '#E2D8C2', border: '#DCD2BC', borderHi: '#C2B79C', text: '#17140D', textDim: '#3C362A', muted: '#6E6656' },
-  },
-  slate: {
-    dark: { bg: '#080A0D', surface: '#10141A', surfaceAlt: '#171C24', surfaceHi: '#1F2530', border: '#1E2530', borderHi: '#33404F', text: '#E9EEF4', textDim: '#C2CBD6', muted: '#8290A0' },
-    light: { bg: '#EEF1F5', surface: '#F7F9FB', surfaceAlt: '#E2E7ED', surfaceHi: '#D3DAE2', border: '#CBD3DC', borderHi: '#AEB9C6', text: '#10151B', textDim: '#2E3742', muted: '#5F6B78' },
   },
   olive: {
     dark: { bg: '#090B07', surface: '#12150E', surfaceAlt: '#191D14', surfaceHi: '#21261B', border: '#212718', borderHi: '#374027', text: '#EEF0DE', textDim: '#CCD1B6', muted: '#8E9578' },
@@ -143,6 +240,8 @@ export function contrast(a: string, b: string): number {
   const l2 = lum(b);
   return Math.round(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)) * 100) / 100;
 }
+
+
 
 /** The page itself, per mode. */
 export const page = {

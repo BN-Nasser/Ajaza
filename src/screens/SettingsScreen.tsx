@@ -5,7 +5,8 @@ import * as FS from 'expo-file-system/legacy';
 import { useApp } from '../state/AppContext.tsx';
 import { t, type StringKey } from '../i18n/strings.ts';
 import { colors } from '../theme/colors.ts';
-import { ACCENTS, seriesFor, type Accent, type PaletteName, type Shape } from '../theme/appearance.ts';
+import { seriesFor, type PaletteName, type Shape } from '../theme/appearance.ts';
+import { inks } from '../theme/palettes.ts';
 import { font, geo, leading, radius, space } from '../theme/tokens.ts';
 import { addDays, diffDays } from '../engine/dates.ts';
 import { todayISO } from '../format.ts';
@@ -160,9 +161,6 @@ export function SettingsScreen({ initialTab = 'service' }: { initialTab?: TabId 
   };
 
 
-  const accents: Accent[] = ['paper', 'amber', 'teal', 'blue'];
-  const accentKey = (a: Accent) => ('accent' + a.charAt(0).toUpperCase() + a.slice(1)) as StringKey;
-
   const tabs: { id: TabId; label: StringKey; icon: IconName }[] = [
     { id: 'service', label: 'settingsTabService', icon: 'calendar' },
     { id: 'look', label: 'settingsTabLook', icon: 'crescent' },
@@ -244,26 +242,6 @@ export function SettingsScreen({ initialTab = 'service' }: { initialTab?: TabId 
               />
             </View>
           </View>
-          <View style={[s.row, s.swatchRow]}>
-            {accents.map((a) => {
-              const on = appearance.accent === a;
-              return (
-                <Pressable
-                  key={a}
-                  onPress={() => app.setAccent(a)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  accessibilityLabel={t(lang, accentKey(a))}
-                  style={[s.swatchWrap, on ? { borderColor: colors.text } : null]}
-                >
-                  <View style={[s.swatch, { backgroundColor: ACCENTS[a].accent }]}>
-                    {on ? <Icon name="check" color={ACCENTS[a].onAccent} size={14} strokeWidth={3} /> : null}
-                  </View>
-                </Pressable>
-              );
-            })}
-            <Text style={s.swatchLbl}>{t(lang, 'accentLbl')}</Text>
-          </View>
           <View style={s.row}>
             <Text style={s.rowLabel}>{t(lang, 'textSizeLbl')}</Text>
             <View style={s.rowCtl}>
@@ -304,12 +282,14 @@ export function SettingsScreen({ initialTab = 'service' }: { initialTab?: TabId 
           </View>
 
           <SectionMark>{t(lang, 'paletteLbl')}</SectionMark>
-          {(Object.keys(PALETTE_KEYS) as PaletteName[]).map((key) => {
+          {PALETTE_ORDER.map((key, i) => {
+            const older = i === HIS_THEMES.length;
             const on = appearance.palette === key;
             const set = seriesFor({ ...appearance, palette: key });
             return (
+              <View key={key}>
+                {older ? <SectionMark>{t(lang, 'paletteMoreLbl')}</SectionMark> : null}
               <Pressable
-                key={key}
                 onPress={() => app.setPalette(key)}
                 style={({ pressed }) => [s.palRow, pressed ? { opacity: 0.6 } : null]}
                 accessibilityRole="button"
@@ -318,13 +298,20 @@ export function SettingsScreen({ initialTab = 'service' }: { initialTab?: TabId 
                 testID={`palette-${key}`}
               >
                 <Text style={[s.palName, on ? { color: colors.text, fontWeight: '700' } : null]}>{t(lang, PALETTE_KEYS[key])}</Text>
-                <View style={s.palDots}>
-                  {(['stay', 'leave', 'ramadan', 'pass'] as const).map((k) => (
-                    <View key={k} style={[s.palDot, { backgroundColor: set[k] }]} />
-                  ))}
+                {/* A real preview rather than four swatches: the theme's own ground, its card,
+                    and a bar in its two colours at the sizes they are actually used. */}
+                <View style={[s.palPreview, { backgroundColor: (inks[key]?.dark ?? inks.current.dark).bg }]}>
+                  <View style={[s.palPreviewCard, { backgroundColor: (inks[key]?.dark ?? inks.current.dark).surface }]}>
+                    <View style={s.palPreviewBar}>
+                      <View style={{ flex: 3, backgroundColor: set.stay, borderRadius: 2 }} />
+                      <View style={{ flex: 2, backgroundColor: set.leave, borderRadius: 2 }} />
+                      <View style={{ flex: 2, backgroundColor: set.stay + '3D', borderRadius: 2 }} />
+                    </View>
+                  </View>
                 </View>
                 {on ? <Icon name="check" color={colors.text} size={16} strokeWidth={2.4} /> : null}
               </Pressable>
+              </View>
             );
           })}
 
@@ -499,6 +486,15 @@ export function SettingsScreen({ initialTab = 'service' }: { initialTab?: TabId 
   );
 }
 
+/** His ten, in the order he listed them. The theme list starts with these. */
+const HIS_THEMES: PaletteName[] = ['midnight', 'emerald', 'galaxy', 'teal', 'rose', 'graphite', 'arctic', 'gold', 'indigo', 'slate'];
+
+/** His themes first, then the older ones, with the custom pair last. */
+const PALETTE_ORDER: PaletteName[] = [
+  ...HIS_THEMES,
+  'current', 'ink', 'cool', 'warm', 'steel', 'linen', 'jewel', 'mono', 'sand', 'olive', 'plum', 'coast', 'ember', 'custom',
+];
+
 const shapeKey = (sh: Shape) =>
   ({
     band: 'shapeBand',
@@ -516,11 +512,21 @@ const PALETTE_KEYS: Record<PaletteName, StringKey> = {
   ink: 'paletteInk',
   cool: 'paletteCool',
   warm: 'paletteWarm',
-  signature: 'paletteSignature',
+  midnight: 'paletteMidnight',
+  emerald: 'paletteEmerald',
+  galaxy: 'paletteGalaxy',
+  teal: 'paletteTeal',
+  rose: 'paletteRose',
+  graphite: 'paletteGraphite',
+  arctic: 'paletteArctic',
+  gold: 'paletteGold',
   indigo: 'paletteIndigo',
-  clay: 'paletteClay',
-  sand: 'paletteSand',
   slate: 'paletteSlate',
+  steel: 'paletteSteel',
+  linen: 'paletteLinen',
+  jewel: 'paletteJewel',
+  mono: 'paletteMono',
+  sand: 'paletteSand',
   olive: 'paletteOlive',
   plum: 'palettePlum',
   coast: 'paletteCoast',
@@ -576,5 +582,8 @@ const makeStyles = () =>
     palRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 46, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
     palName: { flex: 1, color: colors.textDim, fontSize: font.body, lineHeight: leading.body },
     palDots: { flexDirection: 'row', gap: 5 },
+    palPreview: { width: 56, height: 30, borderRadius: 7, padding: 4, justifyContent: 'center' },
+    palPreviewCard: { borderRadius: 4, padding: 3, justifyContent: 'center' },
+    palPreviewBar: { flexDirection: 'row', gap: 2, height: 5 },
     palDot: { width: 12, height: 12, borderRadius: 3 },
   });

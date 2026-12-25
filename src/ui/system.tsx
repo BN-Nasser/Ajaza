@@ -227,9 +227,17 @@ export function ServiceBand({
   neutral?: Segment['kind'];
 }) {
   const s = useStyles(makeSx);
-  const tone = (k: Segment['kind']) =>
-    neutral && k === neutral ? colors.surfaceHi : k === 'stay' ? colors.stay : k === 'leave' ? colors.leave : colors.pass;
-  const pieces: { key: string; days: number; color: string }[] = [];
+  // Two hues and no more: إقامة is a quiet neutral that sits on the page, إجازة is the accent and
+  // the only real colour in the bar. What has passed is the same two hues held back; what is
+  // still ahead is held back further. Today is a thin bright mark, never a third colour.
+  // Two hues from the theme and three strengths: what has passed is held back, the period he is
+  // in is the only thing at full strength, and what is ahead is a hint of its own colour.
+  const tone = (k: Segment['kind'], strength: 'past' | 'now' | 'ahead') => {
+    const base = neutral && k === neutral ? colors.surfaceHi : k === 'leave' ? colors.leave : k === 'pass' ? colors.pass : colors.stay;
+    const alpha = strength === 'now' ? 'FF' : strength === 'past' ? '99' : '3D';
+    return base + alpha;
+  };
+  const pieces: { key: string; days: number; color: string; edge: boolean }[] = [];
   let passed = 0;
   let total = 0;
   for (let i = 0; i < periods.length; i++) {
@@ -239,29 +247,44 @@ export function ServiceBand({
     total += len;
     const before = diffDays(today, p.start);
     if (before > 0) {
-      pieces.push({ key: `${i}-future`, days: len, color: tone(p.kind) + '3D' });
+      pieces.push({ key: `${i}-future`, days: len, color: tone(p.kind, 'ahead'), edge: i > 0 && periods[i - 1].kind !== p.kind });
       continue;
     }
     const left = diffDays(today, end);
     if (left >= 0) {
-      pieces.push({ key: `${i}-all`, days: len, color: tone(p.kind) });
+      pieces.push({ key: `${i}-all`, days: len, color: tone(p.kind, 'now'), edge: i > 0 && periods[i - 1].kind !== p.kind });
       passed += len;
       continue;
     }
     const done = Math.max(diffDays(p.start, today) + 1, 0);
     const rest = Math.max(len - done, 0);
-    if (done) pieces.push({ key: `${i}-done`, days: done, color: tone(p.kind) });
-    if (rest) pieces.push({ key: `${i}-rest`, days: rest, color: tone(p.kind) + '3D' });
+    if (done) pieces.push({ key: `${i}-done`, days: done, color: tone(p.kind, 'past'), edge: i > 0 && periods[i - 1].kind !== p.kind });
+    if (rest) pieces.push({ key: `${i}-rest`, days: rest, color: tone(p.kind, 'now'), edge: false });
     passed += done;
   }
   const pct = total ? (passed / total) * 100 : 0;
   return (
-    <View style={{ height, flexDirection: 'row', borderRadius: r, overflow: 'hidden', backgroundColor: colors.surfaceAlt }}>
-      {pieces.map((p) => (
-        <View key={p.key} style={{ flex: p.days, backgroundColor: p.color }} />
-      ))}
+    <View style={{ height: height + 6, justifyContent: 'center' }}>
+      <View style={{ height, flexDirection: 'row', alignItems: 'stretch', borderRadius: Math.min(r, height / 2), overflow: 'hidden' }}>
+        {pieces.map((p) => (
+          <View
+            key={p.key}
+            style={{
+              flex: p.days,
+              backgroundColor: p.color,
+              // A hairline of the page colour only where the kind changes: the rotation stays
+              // readable without the bar turning into a row of dashes.
+              borderStartWidth: p.edge ? 1 : 0,
+              borderStartColor: colors.bg,
+            }}
+          />
+        ))}
+      </View>
       {showNow && total ? (
-        <View style={[s.nowTick, { height: height + 8, insetInlineStart: `${Math.min(Math.max(pct, 0), 100)}%` } as ViewStyle]} pointerEvents="none" />
+        <View
+          style={[s.nowTick, { height: height + 6, insetInlineStart: `${Math.min(Math.max(pct, 0), 100)}%` } as ViewStyle]}
+          pointerEvents="none"
+        />
       ) : null}
     </View>
   );

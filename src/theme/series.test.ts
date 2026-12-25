@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { contrast, distance, inks, series } from './palettes.ts';
-import { customPair, paletteFor, withDefaults, type Accent, type Shape } from './appearance.ts';
+import { customPair, DEFAULT_APPEARANCE, paletteFor, withDefaults, type Accent, type Shape } from './appearance.ts';
 import { SHAPES, tallyBlocks } from '../ui/shapeModel.ts';
 
 /** Two meanings that are closer than this cannot be told apart at a glance on a phone. */
@@ -37,8 +37,8 @@ test('the live palette carries the chosen series, and a paper page darkens it ra
 test('an appearance saved by an older build gets a shape and a palette instead of crashing', () => {
   const old = withDefaults({ mode: 'dark', accent: 'paper', scale: 'm' } as never);
   assert.equal(old.shape, 'band');
-  // The shipped default is the app's own colour now, not the neutral one it started with.
-  assert.equal(old.palette, 'signature');
+  // Whatever palette ships as the default, a saved appearance from before the move gets it.
+  assert.equal(old.palette, DEFAULT_APPEARANCE.palette);
   assert.equal(paletteFor(old).stay.length, 7);
 });
 
@@ -72,8 +72,8 @@ test('every palette carries ink it can actually be read on', () => {
 });
 
 test('the page follows the palette, not the default one', () => {
-  const sand = paletteFor(withDefaults({ palette: 'sand' }));
-  const plum = paletteFor(withDefaults({ palette: 'plum' }));
+  const sand = paletteFor(withDefaults({ palette: 'linen' }));
+  const plum = paletteFor(withDefaults({ palette: 'steel' }));
   const def = paletteFor(withDefaults({ palette: 'current' }));
   assert.notEqual(sand.bg, def.bg);
   assert.notEqual(sand.text, def.text);

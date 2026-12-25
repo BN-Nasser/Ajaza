@@ -38,6 +38,9 @@ export function HomeScreen() {
   const [noteDraft, setNoteDraft] = useState<{ index: number; text: string } | null>(null);
   const [showUpdates, setShowUpdates] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  /** The period under his finger on the strip, while he holds it. */
+  const [peek, setPeek] = useState<number | null>(null);
+  const [bandW, setBandW] = useState(0);
   const cardRef = useRef<any>(null);
   const pickDate = usePickDate();
   const a = useAlign();
@@ -191,10 +194,10 @@ export function HomeScreen() {
 
         {/* The one place that carries the day's meaning: what he is in, how much is left of it,
             and the date it turns. Set in ink on the page's own paper, full bleed, no card. */}
-        {/* The hero takes the colour of what he is actually in - brass while he is in, green
-            while he is on leave - so the page has one loud surface and it means something. The
-            ink on it is the page's own ground, readable on every palette. */}
-        <View style={[s2.hero, { backgroundColor: stateTone }]}>
+        {/* The hero is the page one step up, never a field of colour. What he is in is carried
+            by three small marks instead: the dot beside the name, the rule under the figure, and
+            the ring below. Same information, a fraction of the area. */}
+        <View style={s2.hero}>
           <View style={s2.heroTop}>
             <Mark tone={stateTone} size={8} />
             <Text style={s2.heroState}>{cur?.name ?? stateLabel}</Text>
@@ -203,20 +206,60 @@ export function HomeScreen() {
             <Text style={[s2.heroNum, tabular]}>{big}</Text>
             <Text style={s2.heroUnit}>{unit}</Text>
           </View>
+          <View style={[s2.heroRule, { backgroundColor: stateTone }]} />
           {sub ? <Text style={[s2.heroSub, tabular]}>{sub}</Text> : null}
         </View>
 
         {/* The service itself, as one band: every period a piece, today a tick. */}
         <View style={s2.bandWrap}>
-          <ServiceShape
+          {/* A long press on the strip names the period under the finger. Tapping still does
+              nothing new; nothing else on the strip owns a gesture. */}
+          <View
+            onLayout={(e) => setBandW(e.nativeEvent.layout.width)}
+          >
+            <Pressable
+              delayLongPress={280}
+              onLongPress={(e) => {
+                if (!bandW) return;
+                const x = e.nativeEvent.locationX;
+                // The strip runs right to left, so the first period is at the right edge.
+                const fromStart = ar ? bandW - x : x;
+                const at = Math.max(0, Math.min(fromStart / bandW, 0.9999));
+                const total = plan.periods.reduce((n, p) => n + Math.max(diffDays(p.start, p.end ?? p.start) + 1, 1), 0);
+                let acc = 0;
+                let found = 0;
+                for (let i = 0; i < plan.periods.length; i++) {
+                  const len = Math.max(diffDays(plan.periods[i].start, plan.periods[i].end ?? plan.periods[i].start) + 1, 1);
+                  acc += len;
+                  if (at * total < acc) {
+                    found = i;
+                    break;
+                  }
+                }
+                setPeek(found);
+              }}
+              onPress={() => setPeek(null)}
+              accessibilityLabel={t(lang, 'svcProgressLbl')}
+            >
+              <ServiceShape
             shape={appearance.shape}
             periods={plan.periods.map((p) => ({ kind: p.kind, start: p.start, end: p.end }))}
             today={today}
             progress={h.progress}
-            height={22}
+            height={10}
             tone={stateTone}
-            label={t(lang, 'svcProgressLbl')}
-          />
+                label={t(lang, 'svcProgressLbl')}
+              />
+            </Pressable>
+          </View>
+          {peek !== null && plan.periods[peek] ? (
+            <View style={s2.peek}>
+              <Text style={s2.peekName}>{plan.periods[peek].name ?? `${t(lang, plan.periods[peek].kind)} ${digits(peek + 1)}`}</Text>
+              <Text style={s2.peekMeta}>
+                {`${t(lang, plan.periods[peek].kind)} · ${formatDate(plan.periods[peek].start, lang, false)} ${arrowGlyph} ${formatDate(plan.periods[peek].end ?? today, lang, false)} · ${digits(Math.max(diffDays(plan.periods[peek].start, plan.periods[peek].end ?? plan.periods[peek].start) + 1, 1))} ${t(lang, 'daysUnit')}`}
+              </Text>
+            </View>
+          ) : null}
           {appearance.shape === 'band' || appearance.shape === 'tally' ? (
             <View style={s2.bandLabels}>
               <Text style={[s2.bandLbl, tabular]}>{formatDate(s.startDate, lang, false)}</Text>
@@ -477,15 +520,20 @@ const makeStyles = () =>
       marginHorizontal: -geo.gutter,
       paddingHorizontal: geo.gutter,
       paddingVertical: space.xl,
+      backgroundColor: colors.surface,
     },
     heroTop: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-    heroState: { color: colors.bg, fontSize: font.label, lineHeight: leading.label, fontWeight: '700', opacity: 0.75 },
+    heroState: { color: colors.muted, fontSize: font.label, lineHeight: leading.label, fontWeight: '700' },
     heroNumRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, marginTop: space.sm },
-    heroNum: { color: colors.bg, fontSize: font.display, lineHeight: leading.display, fontWeight: '800', letterSpacing: -1.5 },
-    heroUnit: { color: colors.bg, fontSize: font.heading, lineHeight: leading.heading, fontWeight: '600', opacity: 0.85, marginBottom: 8, flex: 1 },
-    heroSub: { color: colors.bg, fontSize: font.label, lineHeight: leading.label, marginTop: space.md, opacity: 0.7 },
+    heroNum: { color: colors.text, fontSize: font.display, lineHeight: leading.display, fontWeight: '800', letterSpacing: -1.5 },
+    heroUnit: { color: colors.textDim, fontSize: font.heading, lineHeight: leading.heading, fontWeight: '600', marginBottom: 8, flex: 1 },
+    heroSub: { color: colors.muted, fontSize: font.label, lineHeight: leading.label, marginTop: space.md },
+    heroRule: { width: 56, height: 2, borderRadius: 1, marginTop: space.md },
 
     bandWrap: { marginTop: space.xxl },
+    peek: { marginTop: space.sm, backgroundColor: colors.surfaceAlt, borderRadius: radius.sm, paddingVertical: space.sm, paddingHorizontal: space.md, gap: 3 },
+    peekName: { color: colors.text, fontSize: font.label, lineHeight: leading.label, fontWeight: '700' },
+    peekMeta: { color: colors.muted, fontSize: font.tiny, lineHeight: leading.tiny },
     bandLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.sm },
     bandLabelsRuled: { marginTop: space.md, paddingBottom: space.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
     bandLbl: { color: colors.muted, fontSize: font.tiny, lineHeight: leading.tiny },

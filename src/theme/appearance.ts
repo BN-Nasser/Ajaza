@@ -16,7 +16,10 @@ export interface Appearance {
   palette: PaletteName;
 }
 
-export const DEFAULT_APPEARANCE: Appearance = { mode: 'dark', accent: 'paper', scale: 'm', shape: 'band', palette: 'signature' };
+/** The palette a fresh install opens on. One line to change, and the tests follow it. */
+export const SHIPPED_PALETTE: PaletteName = 'midnight';
+
+export const DEFAULT_APPEARANCE: Appearance = { mode: 'dark', accent: 'paper', scale: 'm', shape: 'band', palette: SHIPPED_PALETTE };
 
 /** A stored appearance from an older build has no shape or palette; fill them rather than crash. */
 export function withDefaults(a: Partial<Appearance> | undefined): Appearance {
@@ -65,7 +68,9 @@ export function paletteFor(app: Appearance): Record<string, string> {
     leave: tint(s.leave),
     ramadan: tint(s.ramadan),
     pass: tint(s.pass),
-    accent: app.accent === 'paper' ? ground.text : accent.accent,
+    // The theme decides the control colour now. The stored accent only still matters for the
+    // custom pair, where it picks the primary; for every shipped theme the primary is the answer.
+    accent: app.palette === 'custom' ? accent.accent : s.stay,
     onAccent: app.mode === 'light' ? '#FBF8F0' : accent.onAccent,
     danger: app.mode === 'light' ? '#9C1D1D' : '#E2604F',
   };

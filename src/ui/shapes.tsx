@@ -83,7 +83,7 @@ function Dial({
           cx={cx}
           cy={cy}
           r={r}
-          stroke={colors.text}
+          stroke={colors.stay}
           strokeWidth={stroke}
           strokeLinecap="round"
           fill="none"
@@ -147,7 +147,7 @@ function Halo({
           cx={cx}
           cy={cy}
           r={rOuter}
-          stroke={colors.text}
+          stroke={colors.stay}
           strokeWidth={outer}
           strokeLinecap="round"
           fill="none"
@@ -200,7 +200,7 @@ function Bezel({ progress, compact, tone, label }: { progress: number; compact?:
           const a = (t.at * 360 - 90) * (Math.PI / 180);
           const long = !compact && Math.round(t.at * count) % 5 === 0;
           const len = long ? size * 0.13 : size * 0.075;
-          const colour = !t.passed ? colors.surfaceHi : Math.round(t.at * count) === tip && tone ? tone : colors.text;
+          const colour = !t.passed ? colors.surfaceHi : Math.round(t.at * count) === tip && tone ? tone : colors.stay;
           return (
             <Line
               key={t.at}
@@ -264,7 +264,7 @@ function Sunburst({
     at += share;
     const isNow = today >= p.start && today <= (p.end ?? today);
     const done = p.end !== undefined && today > p.end;
-    const colour = isNow ? tone ?? (p.kind === 'stay' ? colors.stay : colors.leave) : done ? colors.text : colors.surfaceHi;
+    const colour = isNow ? tone ?? (p.kind === 'stay' ? colors.stay : colors.leave) : done ? colors.stay : colors.surfaceHi;
     const a0 = (from * Math.PI) / 180;
     const a1 = ((from + Math.max(sweep, 0.6)) * Math.PI) / 180;
     const large = sweep > 180 ? 1 : 0;
