@@ -23,6 +23,10 @@
     android:textColor="#F4F1E9"
     android:maxLines="1"
     android:includeFontPadding="false"
+    android:shadowColor="#CC000000"
+    android:shadowRadius="6"
+    android:shadowDx="0"
+    android:shadowDy="1"
      />
 </LinearLayout>
   <TextView
@@ -33,6 +37,10 @@
     android:textColor="#F4F1E9"
     android:maxLines="1"
     android:includeFontPadding="false"
+    android:shadowColor="#CC000000"
+    android:shadowRadius="6"
+    android:shadowDx="0"
+    android:shadowDy="1"
      />
   <TextView
     android:id="@+id/w_unit"
@@ -42,6 +50,10 @@
     android:textColor="#F4F1E9"
     android:maxLines="1"
     android:includeFontPadding="false"
+    android:shadowColor="#CC000000"
+    android:shadowRadius="6"
+    android:shadowDx="0"
+    android:shadowDy="1"
      />
   <TextView
     android:id="@+id/w_sub"
@@ -51,6 +63,10 @@
     android:textColor="#F4F1E9"
     android:maxLines="1"
     android:includeFontPadding="false"
+    android:shadowColor="#CC000000"
+    android:shadowRadius="6"
+    android:shadowDx="0"
+    android:shadowDy="1"
      />
   <TextView
     android:id="@+id/w_foot"
@@ -60,5 +76,89 @@
     android:textColor="#F4F1E9"
     android:maxLines="1"
     android:includeFontPadding="false"
+    android:shadowColor="#CC000000"
+    android:shadowRadius="6"
+    android:shadowDx="0"
+    android:shadowDy="1"
      />
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="6dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical">
+
+    <View
+      android:id="@+id/w_dot_service"
+      android:layout_width="6dp"
+      android:layout_height="6dp"
+      android:background="#F4F1E9" />
+
+    <TextView
+      android:id="@+id/w_key_service_lbl"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="5dp"
+      android:textSize="10sp"
+      android:textColor="#9AA0AA"
+      android:maxLines="1"
+      android:includeFontPadding="false"
+    android:shadowColor="#CC000000"
+    android:shadowRadius="6"
+    android:shadowDx="0"
+    android:shadowDy="1" />
+
+    <TextView
+      android:id="@+id/w_key_service_pct"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="4dp"
+      android:textSize="10sp"
+      android:textColor="#F4F1E9"
+      android:maxLines="1"
+      android:includeFontPadding="false"
+    android:shadowColor="#CC000000"
+    android:shadowRadius="6"
+    android:shadowDx="0"
+    android:shadowDy="1" />
+
+    <View
+      android:layout_width="10dp"
+      android:layout_height="1dp" />
+
+    <View
+      android:id="@+id/w_dot_period"
+      android:layout_width="6dp"
+      android:layout_height="6dp"
+      android:background="#19889f" />
+
+    <TextView
+      android:id="@+id/w_key_period_lbl"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="5dp"
+      android:textSize="10sp"
+      android:textColor="#9AA0AA"
+      android:maxLines="1"
+      android:includeFontPadding="false"
+    android:shadowColor="#CC000000"
+    android:shadowRadius="6"
+    android:shadowDx="0"
+    android:shadowDy="1" />
+
+    <TextView
+      android:id="@+id/w_key_period_pct"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="4dp"
+      android:textSize="10sp"
+      android:textColor="#F4F1E9"
+      android:maxLines="1"
+      android:includeFontPadding="false"
+    android:shadowColor="#CC000000"
+    android:shadowRadius="6"
+    android:shadowDx="0"
+    android:shadowDy="1" />
+  </LinearLayout>
 </LinearLayout>

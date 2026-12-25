@@ -98,6 +98,14 @@ class AjazaNativeModule : Module() {
       runCatching { manager.requestPinAppWidget(component, null, null) }.getOrDefault(false)
     }
 
+    // How much of a background the widget keeps: 0 solid, 4 none at all.
+    Function("setWidgetAlpha") { id: Int, step: Int ->
+      ctx.getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE).edit()
+        .putInt("alpha_$id", step.coerceIn(0, 4)).apply()
+      refreshWidgets()
+      true
+    }
+
     // The widgets actually on the screen, so the app can colour each one on its own.
     Function("listWidgets") {
       val manager = ctx.getSystemService(Context.APPWIDGET_SERVICE) as AppWidgetManager
@@ -111,15 +119,21 @@ class AjazaNativeModule : Module() {
           o.put("design", design)
           val colour = prefs.getString("colour_$id", null)
           if (colour != null) o.put("colour", colour)
+          val service = prefs.getString("colourSvc_$id", null)
+          if (service != null) o.put("serviceColour", service)
+          o.put("alpha", prefs.getInt("alpha_$id", 0))
           out.put(o)
         }
       }
       out.toString()
     }
 
-    Function("setWidgetColour") { id: Int, colour: String ->
+    // Each placed widget carries two colours of its own: the period's and the service's, so its
+    // key can match it rather than the app's theme.
+    Function("setWidgetColour") { id: Int, slot: String, colour: String ->
+      val key = if (slot == "service") "colourSvc_$id" else "colour_$id"
       val prefs = ctx.getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE).edit()
-      if (colour.isEmpty()) prefs.remove("colour_$id") else prefs.putString("colour_$id", colour)
+      if (colour.isEmpty()) prefs.remove(key) else prefs.putString(key, colour)
       prefs.apply()
       refreshWidgets()
       true

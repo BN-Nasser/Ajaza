@@ -35,6 +35,10 @@
         android:textColor="#F2F6FA"
         android:textSize="34sp"
         android:includeFontPadding="false"
+    android:shadowColor="#CC000000"
+    android:shadowRadius="6"
+    android:shadowDx="0"
+    android:shadowDy="1"
         android:maxLines="1"
         android:text="—" />
       <TextView

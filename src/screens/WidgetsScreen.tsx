@@ -5,7 +5,7 @@ import { t, type StringKey } from '../i18n/strings.ts';
 import { colors } from '../theme/colors.ts';
 import { font, leading, radius, space } from '../theme/tokens.ts';
 import { WIDGET_DESIGNS, type WidgetDesign } from '../native/designs.ts';
-import { listWidgets, pinWidget, setWidgetColour, type PlacedWidget } from '../native/ajaza.ts';
+import { listWidgets, pinWidget, setWidgetAlpha, setWidgetColour, type PlacedWidget } from '../native/ajaza.ts';
 import { RING_COLOURS } from '../theme/ringPalette.ts';
 import { homeSummary } from '../home.ts';
 import { formatDate, todayISO } from '../format.ts';
@@ -26,8 +26,8 @@ export function WidgetsScreen() {
   const { plan, data, lang } = useApp();
   const today = todayISO();
   const p = plan;
-  const [placed, setPlaced] = useState<PlacedWidget[]>([]);
-  const [openFor, setOpenFor] = useState<number | null>(null);
+  const [placed, setPlaced] = useState<PlacedWidget[]>(() => listWidgets());
+  const [openFor, setOpenFor] = useState<{ id: number; slot: 'period' | 'service' | 'alpha' } | null>(null);
   const [hint, setHint] = useState<string | null>(null);
 
   const refresh = useCallback(() => setPlaced(listWidgets()), []);
@@ -46,8 +46,13 @@ export function WidgetsScreen() {
   const pct = st ? Math.round(st.progress * 100) : 0;
   const kindName = st && st.state.phase === 'in' ? t(lang, st.state.kind) : t(lang, 'appName');
 
-  const pick = (id: number, colour: string | null) => {
-    setWidgetColour(id, colour ?? '');
+  const pick = (id: number, slot: 'period' | 'service', colour: string | null) => {
+    setWidgetColour(id, slot, colour ?? '');
+    setOpenFor(null);
+    setTimeout(refresh, 300);
+  };
+  const fade = (id: number, step: number) => {
+    setWidgetAlpha(id, step);
     setOpenFor(null);
     setTimeout(refresh, 300);
   };
@@ -83,31 +88,59 @@ export function WidgetsScreen() {
         ) : (
           placed.map((w) => {
             const d = WIDGET_DESIGNS.find((x) => x.id === w.design);
+            const open = openFor && openFor.id === w.id ? openFor.slot : null;
+            const alphaStep = w.alpha ?? 0;
             return (
-              <View key={w.id} style={s.placedRow}>
-                <View style={[s.dot, { backgroundColor: w.colour ?? colors.stay }]} />
-                <Text style={[s.placedName, a]}>{d ? t(lang, d.nameKey as StringKey) : w.design}</Text>
-                <Text style={s.placedCol}>{w.colour ? w.colour.toUpperCase() : t(lang, 'ringFromTheme')}</Text>
-                <Pressable onPress={() => setOpenFor(openFor === w.id ? null : w.id)} style={s.placedTap} accessibilityRole="button">
-                  <Text style={s.placedEdit}>{t(lang, 'wColour')}</Text>
-                </Pressable>
+              <View key={w.id} style={s.placedBlock}>
+                <View style={s.placedRow}>
+                  <View style={[s.dot, { backgroundColor: w.colour ?? colors.stay }]} />
+                  <Text style={[s.placedName, a]}>{d ? t(lang, d.nameKey as StringKey) : w.design}</Text>
+                  <Text style={s.placedCol}>{`${t(lang, `wAlpha${alphaStep}` as StringKey)}`}</Text>
+                </View>
+                <View style={s.placedTools}>
+                  <Pressable onPress={() => setOpenFor(open === 'period' ? null : { id: w.id, slot: 'period' })} style={s.toolChip} accessibilityRole="button">
+                    <View style={[s.toolDot, { backgroundColor: w.colour ?? colors.stay }]} />
+                    <Text style={s.toolTxt}>{t(lang, 'wColourPeriod')}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => setOpenFor(open === 'service' ? null : { id: w.id, slot: 'service' })} style={s.toolChip} accessibilityRole="button">
+                    <View style={[s.toolDot, { backgroundColor: w.serviceColour ?? colors.ringService }]} />
+                    <Text style={s.toolTxt}>{t(lang, 'wColourService')}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => setOpenFor(open === 'alpha' ? null : { id: w.id, slot: 'alpha' })} style={s.toolChip} accessibilityRole="button">
+                    <Text style={s.toolTxt}>{`${t(lang, 'wAlpha')} · ${t(lang, `wAlpha${alphaStep}` as StringKey)}`}</Text>
+                  </Pressable>
+                </View>
+                {open === 'alpha' ? (
+                  <View style={s.grid}>
+                    {[0, 1, 2, 3, 4].map((step) => (
+                      <Pressable
+                        key={step}
+                        onPress={() => fade(w.id, step)}
+                        style={[s.alphaChip, step === alphaStep ? { borderColor: colors.text } : null]}
+                        accessibilityRole="button"
+                      >
+                        <View style={[s.alphaSwatch, { opacity: 1 - step * 0.25 }]} />
+                        <Text style={s.alphaTxt}>{t(lang, `wAlpha${step}` as StringKey)}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+                {open === 'period' || open === 'service' ? (
+                  <View style={s.grid}>
+                    <Pressable onPress={() => pick(w.id, open, null)} style={s.themeChip}>
+                      <Text style={s.themeChipTxt}>{t(lang, 'ringFromTheme')}</Text>
+                    </Pressable>
+                    {RING_COLOURS.map((c) => (
+                      <Pressable key={c} onPress={() => pick(w.id, open, c)} style={s.swatchWrap} accessibilityLabel={c.toUpperCase()}>
+                        <View style={[s.swatch, { backgroundColor: c }]} />
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
               </View>
             );
           })
         )}
-        {openFor !== null ? (
-          <View style={s.grid}>
-            <Pressable onPress={() => pick(openFor, null)} style={[s.themeChip]}>
-              <Text style={s.themeChipTxt}>{t(lang, 'ringFromTheme')}</Text>
-            </Pressable>
-            {RING_COLOURS.map((c) => (
-              <Pressable key={c} onPress={() => pick(openFor, c)} style={s.swatchWrap} accessibilityLabel={c.toUpperCase()}>
-                <View style={[s.swatch, { backgroundColor: c }]} />
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-
         <Text style={[s.hint, a]}>{t(lang, 'widgetTapHint')}</Text>
       </ScrollView>
     </Page>
@@ -280,7 +313,7 @@ const makeStyles = () =>
     strip: { flexDirection: 'row-reverse', height: 10, borderRadius: 3, overflow: 'hidden', gap: 2 },
     sizes: { color: colors.muted, fontSize: font.tiny },
     empty: { color: colors.muted, fontSize: font.small, marginBottom: space.sm },
-    placedRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+    placedRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 10 },
     dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.leave },
     placedName: { flex: 1, color: colors.text, fontSize: font.small },
     placedCol: { color: colors.muted, fontSize: font.tiny },
@@ -291,4 +324,12 @@ const makeStyles = () =>
     themeChipTxt: { color: colors.text, fontSize: font.tiny, textAlign: 'center' },
     swatchWrap: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
     swatch: { width: 22, height: 22, borderRadius: 11 },
+    placedBlock: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border, paddingBottom: space.sm },
+    placedTools: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: 6 },
+    toolChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.borderHi, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
+    toolDot: { width: 8, height: 8, borderRadius: 4 },
+    toolTxt: { color: colors.text, fontSize: font.tiny },
+    alphaChip: { alignItems: 'center', gap: 4, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingVertical: 6, paddingHorizontal: 8 },
+    alphaSwatch: { width: 22, height: 14, borderRadius: 3, backgroundColor: colors.surfaceHi },
+    alphaTxt: { color: colors.muted, fontSize: 10 },
   });

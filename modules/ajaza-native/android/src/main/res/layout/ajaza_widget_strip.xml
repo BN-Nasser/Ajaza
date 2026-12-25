@@ -24,6 +24,10 @@
     android:textColor="#F4F1E9"
     android:maxLines="1"
     android:includeFontPadding="false"
+    android:shadowColor="#CC000000"
+    android:shadowRadius="6"
+    android:shadowDx="0"
+    android:shadowDy="1"
      />
   <TextView
     android:id="@+id/w_end"
@@ -33,5 +37,9 @@
     android:textColor="#F4F1E9"
     android:maxLines="1"
     android:includeFontPadding="false"
+    android:shadowColor="#CC000000"
+    android:shadowRadius="6"
+    android:shadowDx="0"
+    android:shadowDy="1"
     android:gravity="end" />
 </LinearLayout></LinearLayout>

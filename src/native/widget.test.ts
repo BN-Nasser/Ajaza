@@ -88,6 +88,7 @@ test('the payload carries the numbers every design reads', () => {
   assert.equal(w.periodPct, 53); // day 8 of 15
   assert.equal(w.kind, 'leave');
   assert.equal(w.serviceLbl, 'تقدم الخدمة');
+  assert.equal(w.kindLbl, 'إجازة');
   assert.equal(w.dayOfService, 23); // 3 December to 25 December
   assert.equal(w.serviceDays, 273);
   assert.equal(w.nextName, 'الرجوع للوحدة');

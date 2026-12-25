@@ -8,32 +8,56 @@
   android:background="@drawable/ajaza_widget_bg"
   android:padding="14dp"
   android:gravity="center_vertical">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-  <TextView
-    android:id="@+id/w_title"
-    android:layout_width="0dp"
-    android:layout_weight="1"
-    android:layout_height="wrap_content"
-    android:textSize="11sp"
-    android:textColor="#F4F1E9"
-    android:maxLines="1"
-    android:includeFontPadding="false"
-     />
-  <TextView
-    android:id="@+id/w_pct"
+
+  <LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:textSize="12sp"
-    android:textColor="#F4F1E9"
-    android:maxLines="1"
-    android:includeFontPadding="false"
-    android:gravity="end" />
-</LinearLayout>
+    android:orientation="horizontal"
+    android:gravity="center_vertical">
+
+    <TextView
+      android:id="@+id/w_title"
+      android:layout_width="0dp"
+      android:layout_weight="1"
+      android:layout_height="wrap_content"
+      android:textSize="11sp"
+      android:textColor="#F4F1E9"
+      android:maxLines="1"
+      android:includeFontPadding="false"
+    android:shadowColor="#CC000000"
+    android:shadowRadius="6"
+    android:shadowDx="0"
+    android:shadowDy="1" />
+
+    <!-- The percentage is a period percentage, so it carries the period's dot. -->
+    <View
+      android:id="@+id/w_dot_period"
+      android:layout_width="6dp"
+      android:layout_height="6dp"
+      android:layout_marginStart="6dp"
+      android:background="#19889f" />
+
+    <TextView
+      android:id="@+id/w_pct"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="5dp"
+      android:textSize="12sp"
+      android:textColor="#F4F1E9"
+      android:maxLines="1"
+      android:includeFontPadding="false"
+    android:shadowColor="#CC000000"
+    android:shadowRadius="6"
+    android:shadowDx="0"
+    android:shadowDy="1" />
+  </LinearLayout>
+
   <ProgressBar
     android:id="@+id/w_prog"
     style="?android:attr/progressBarStyleHorizontal"
     android:layout_width="match_parent"
     android:layout_height="4dp"
+    android:layout_marginTop="8dp"
     android:max="100"
     android:progress="0"
     android:progressTint="#19889f"

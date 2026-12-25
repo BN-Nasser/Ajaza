@@ -21,11 +21,69 @@ import android.widget.RemoteViews
  */
 object AjazaWidgetRender {
 
+  /** The width each design is drawn for, in dp. Everything else is a multiple of that. */
+  private val BASE_WIDTH = mapOf(
+    "big" to 180, "ring" to 180, "card" to 250, "next" to 250, "leaves" to 180,
+    "periodbar" to 250, "today" to 180, "strip" to 250, "nextleave" to 180, "number" to 110,
+  )
+
+  /** Every text size a design uses, in sp at its base width. */
+  private val TEXT = mapOf(
+    "big" to listOf(R.id.w_title to 11f, R.id.w_big to 30f, R.id.w_unit to 11f, R.id.w_sub to 11f),
+    "ring" to listOf(R.id.w_title to 12f, R.id.w_sub to 10f, R.id.w_key_service_lbl to 10f, R.id.w_key_service_pct to 10f, R.id.w_key_period_lbl to 10f, R.id.w_key_period_pct to 10f),
+    "card" to listOf(R.id.w_title to 12f, R.id.w_big to 40f, R.id.w_unit to 11f, R.id.w_sub to 11f, R.id.w_foot to 10f, R.id.w_key_service_lbl to 10f, R.id.w_key_service_pct to 10f, R.id.w_key_period_lbl to 10f, R.id.w_key_period_pct to 10f),
+    "next" to listOf(R.id.w_next_name to 12f, R.id.w_next_in to 10f, R.id.w_next_date to 14f),
+    "leaves" to listOf(R.id.w_big to 30f, R.id.w_leaves to 11f, R.id.w_leaves_last to 10f),
+    "periodbar" to listOf(R.id.w_title to 11f, R.id.w_pct to 12f),
+    "today" to listOf(R.id.w_date_day to 48f, R.id.w_date_month to 13f, R.id.w_date_of to 10f),
+    "strip" to listOf(R.id.w_start to 10f, R.id.w_end to 10f),
+    "nextleave" to listOf(R.id.w_title to 10f, R.id.w_nextleave_date to 40f, R.id.w_nextleave_in to 11f),
+    "number" to listOf(R.id.w_big to 34f),
+  )
+
+  /** How much bigger the widget is than the width its design was drawn for. */
+  private fun scaleFor(context: Context, widgetId: Int, design: String): Float {
+    val base = BASE_WIDTH[design] ?: return 1f
+    val manager = android.appwidget.AppWidgetManager.getInstance(context)
+    val options = runCatching { manager.getAppWidgetOptions(widgetId) }.getOrNull() ?: return 1f
+    val width = options.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+    if (width <= 0) return 1f
+    return (width.toFloat() / base).coerceIn(0.85f, 2.4f)
+  }
+
+  /**
+   * Grows everything inside with the widget: type, padding and the drawn dial. A widget dragged
+   * from 2x2 to 4x4 should read as a 4x4 design, not as a small one in a big frame.
+   */
+  private fun applyScale(context: Context, views: RemoteViews, design: String, scale: Float) {
+    if (scale == 1f) return
+    val density = context.resources.displayMetrics.scaledDensity
+    for ((id, sp) in TEXT[design].orEmpty()) {
+      runCatching { views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_PX, sp * scale * density) }
+    }
+    val pad = dp(context, (12 * scale).toInt())
+    runCatching { views.setViewPadding(R.id.w_root, pad, pad, pad, pad) }
+  }
+
+  /** The five backgrounds, from solid to nothing. */
+  private val BACKGROUNDS = intArrayOf(
+    R.drawable.ajaza_widget_bg_0,
+    R.drawable.ajaza_widget_bg_1,
+    R.drawable.ajaza_widget_bg_2,
+    R.drawable.ajaza_widget_bg_3,
+    R.drawable.ajaza_widget_bg_4,
+  )
+
   fun render(context: Context, widgetId: Int, design: String, layoutId: Int): RemoteViews {
     val views = RemoteViews(context.packageName, layoutId)
     val snap = WidgetSnapshot.read(context)
-    val override = context.getSharedPreferences(AjazaNativeModule.WIDGET_PREFS, Context.MODE_PRIVATE)
-      .getString("colour_$widgetId", null)
+    val prefs = context.getSharedPreferences(AjazaNativeModule.WIDGET_PREFS, Context.MODE_PRIVATE)
+    val override = prefs.getString("colour_$widgetId", null)
+    val serviceOverride = prefs.getString("colourSvc_$widgetId", null)
+    // 0 is solid, 4 is nothing at all. The words carry a shadow in the layouts, so the far end
+    // of the scale stays readable on a bright wallpaper.
+    val step = prefs.getInt("alpha_$widgetId", 0).coerceIn(0, 4)
+    views.setInt(R.id.w_root, "setBackgroundResource", BACKGROUNDS[step])
 
     launchIntent(context)?.let { views.setOnClickPendingIntent(R.id.w_root, it) }
 
@@ -38,8 +96,14 @@ object AjazaWidgetRender {
     }
 
     val accent = override ?: if (day.kind == "leave") snap.leave else snap.stay
+    // The key's two dots: the period dot follows the widget's own colour when he set one, so a
+    // recoloured widget has a key that matches it; the service dot keeps the theme's ink.
+    val serviceTone = serviceOverride ?: snap.service
     val ink = snap.ink
     val muted = snap.muted
+
+    val scale = scaleFor(context, widgetId, design)
+    applyScale(context, views, design, scale)
 
     when (design) {
       "big" -> {
@@ -49,10 +113,17 @@ object AjazaWidgetRender {
         text(views, R.id.w_sub, day.sub, muted)
       }
       "ring" -> {
-        val size = dp(context, 132)
-        views.setImageViewBitmap(R.id.w_img, ringBitmap(size, day.pct, day.periodPct, day.pctText, day.serviceLbl, ink, accent, snap.page))
+        val size = dp(context, (104 * scale).toInt())
+        views.setImageViewBitmap(R.id.w_img, ringBitmap(size, day.pct, day.periodPct, day.pctText, ink, accent, snap.page))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+          runCatching {
+            views.setViewLayoutWidth(R.id.w_img, dp(context, (104 * scale).toInt()), TypedValue.COMPLEX_UNIT_PX)
+            views.setViewLayoutHeight(R.id.w_img, dp(context, (104 * scale).toInt()), TypedValue.COMPLEX_UNIT_PX)
+          }
+        }
         text(views, R.id.w_title, day.title, muted)
         text(views, R.id.w_sub, day.sub, muted)
+        key(views, day, serviceTone, accent, ink, muted)
       }
       "card" -> {
         text(views, R.id.w_title, day.title, ink)
@@ -61,6 +132,7 @@ object AjazaWidgetRender {
         text(views, R.id.w_sub, day.sub, muted)
         text(views, R.id.w_foot, day.foot, muted)
         views.setInt(R.id.w_dot, "setBackgroundColor", Color.parseColor(accent))
+        key(views, day, serviceTone, accent, ink, muted)
       }
       "next" -> {
         text(views, R.id.w_next_name, day.nextName, ink)
@@ -75,6 +147,7 @@ object AjazaWidgetRender {
       "periodbar" -> {
         text(views, R.id.w_title, day.title, ink)
         text(views, R.id.w_pct, day.periodPctText, accent)
+        views.setInt(R.id.w_dot_period, "setBackgroundColor", Color.parseColor(accent))
         views.setProgressBar(R.id.w_prog, 100, day.periodPct, false)
       }
       "today" -> {
@@ -84,7 +157,7 @@ object AjazaWidgetRender {
       }
       "strip" -> {
         val w = dp(context, 300)
-        val h = dp(context, 26)
+        val h = dp(context, (24 * scale).toInt())
         views.setImageViewBitmap(R.id.w_img, stripBitmap(w, h, snap, accent, snap.stay, snap.leave))
         text(views, R.id.w_start, day.dateYear, muted)
         text(views, R.id.w_end, day.foot, muted)
@@ -99,6 +172,27 @@ object AjazaWidgetRender {
       }
     }
     return views
+  }
+
+  /**
+   * The key under the drawing: a dot in each colour with its reading beside it, the same three
+   * readings the home screen shows. Any percentage on a widget carries a dot, so no number on a
+   * widget is unlabelled.
+   */
+  private fun key(views: RemoteViews, day: WidgetDay, serviceTone: String, periodTone: String, ink: String, muted: String) {
+    runCatching {
+      views.setInt(R.id.w_dot_service, "setBackgroundColor", Color.parseColor(serviceTone))
+      views.setInt(R.id.w_dot_period, "setBackgroundColor", Color.parseColor(periodTone))
+      views.setTextViewText(R.id.w_key_service_lbl, day.serviceLbl)
+      views.setTextColor(R.id.w_key_service_lbl, Color.parseColor(muted))
+      views.setTextViewText(R.id.w_key_service_pct, day.pctText)
+      views.setTextColor(R.id.w_key_service_pct, Color.parseColor(ink))
+      val periodLbl = if (day.kindLbl.isNotEmpty()) day.kindLbl else day.title
+      views.setTextViewText(R.id.w_key_period_lbl, periodLbl)
+      views.setTextColor(R.id.w_key_period_lbl, Color.parseColor(muted))
+      views.setTextViewText(R.id.w_key_period_pct, day.periodPctText)
+      views.setTextColor(R.id.w_key_period_pct, Color.parseColor(ink))
+    }
   }
 
   private fun text(views: RemoteViews, id: Int, value: String, colour: String) {
@@ -132,7 +226,6 @@ object AjazaWidgetRender {
     servicePct: Int,
     periodPct: Int,
     label: String,
-    caption: String,
     ink: String,
     accent: String,
     page: String,
@@ -155,6 +248,17 @@ object AjazaWidgetRender {
     canvas.drawCircle(cx, cy, rOuter, track.apply { color = Color.parseColor("#1B1F27") })
     canvas.drawCircle(cx, cy, rInner, track.apply { strokeWidth = strokeInner })
 
+    // A dark edge under each arc, so the dial survives a bright wallpaper when the box is gone.
+    val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      style = Paint.Style.STROKE
+      strokeCap = Paint.Cap.ROUND
+      strokeWidth = strokeOuter + size * 0.02f
+      color = Color.parseColor("#66000000")
+    }
+    canvas.drawArc(boxOuterFor(cx, cy, rOuter), -90f, 360f * (servicePct.coerceIn(0, 100) / 100f), false, halo)
+    halo.strokeWidth = strokeInner + size * 0.02f
+    canvas.drawArc(boxOuterFor(cx, cy, rInner), -90f, 360f * (periodPct.coerceIn(0, 100) / 100f), false, halo)
+
     val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply {
       style = Paint.Style.STROKE
       strokeCap = Paint.Cap.ROUND
@@ -170,19 +274,19 @@ object AjazaWidgetRender {
     canvas.drawArc(boxInner, -90f, 360f * (periodPct.coerceIn(0, 100) / 100f), false, arc)
 
     val figure = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      setShadowLayer(size * 0.03f, 0f, size * 0.01f, Color.parseColor("#CC000000"))
       color = Color.parseColor(ink)
       textAlign = Paint.Align.CENTER
       textSize = size * 0.22f
       typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
     }
-    canvas.drawText(label, cx, cy + figure.textSize * 0.18f, figure)
-    val cap = Paint(figure).apply {
-      color = Color.parseColor("#9AA0AA")
-      textSize = size * 0.075f
-    }
-    canvas.drawText(caption, cx, cy + size * 0.20f, cap)
+    // The figure is the hero: nothing but the percentage inside the dial. Its name lives in the
+    // key beside it, where the other labels are.
+    canvas.drawText(label, cx, cy + figure.textSize * 0.36f, figure)
     return bmp
   }
+
+  private fun boxOuterFor(cx: Float, cy: Float, r: Float): RectF = RectF(cx - r, cy - r, cx + r, cy + r)
 
   /** The whole plan as one thin strip, with the day he is on marked. */
   private fun stripBitmap(width: Int, height: Int, snap: WidgetSnapshot, accent: String, stay: String, leave: String): Bitmap {

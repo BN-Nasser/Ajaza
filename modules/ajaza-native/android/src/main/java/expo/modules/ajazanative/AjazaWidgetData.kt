@@ -31,6 +31,7 @@ class WidgetDay(o: JSONObject) {
   val dateMonth: String = o.optString("dateMonth", "")
   val dateYear: String = o.optString("dateYear", "")
   val kind: String = o.optString("kind", "none")
+  val kindLbl: String = o.optString("kindLbl", "")
 }
 
 /**

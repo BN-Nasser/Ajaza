@@ -50,6 +50,8 @@ export interface WidgetPayload {
   dateYear: string;
   /** The period he is in, for the designs that name it alone. */
   kind: 'stay' | 'leave' | 'none';
+  /** That period's name in his language, for the key: إقامة or إجازة. */
+  kindLbl: string;
 }
 
 const pctLabel = (v: number, lang: Lang, numerals: Numerals) => `${num(v, numerals)}${lang === 'ar' ? '\u066A' : '%'}`;
@@ -102,6 +104,7 @@ export function widgetPayload(plan: Plan, s: Settings, today: ISODate, lang: Lan
       dateMonth: dateMonth ?? '',
       dateYear: dateYear ?? today.slice(0, 4),
       kind: 'none',
+      kindLbl: '',
     };
   }
   if (h.state.phase === 'after') {
@@ -129,6 +132,7 @@ export function widgetPayload(plan: Plan, s: Settings, today: ISODate, lang: Lan
       dateMonth: dateMonth ?? '',
       dateYear: dateYear ?? today.slice(0, 4),
       kind: 'none',
+      kindLbl: '',
     };
   }
   const st = h.state;
@@ -163,6 +167,7 @@ export function widgetPayload(plan: Plan, s: Settings, today: ISODate, lang: Lan
     dateMonth,
     dateYear,
     kind: st.kind,
+    kindLbl: t(lang, st.kind),
   };
 }
 

@@ -4,7 +4,12 @@ import type { WidgetSchedule, CountdownPayload } from './widget.ts';
 export interface PlacedWidget {
   id: number;
   design: string;
-  colour: string | null;
+  /** The period colour he set for this widget, or null for the theme's. */
+  colour?: string | null;
+  /** The service colour he set for this widget, or null for the theme's. */
+  serviceColour?: string | null;
+  /** How much background it keeps: 0 solid, 4 none at all. */
+  alpha?: number;
 }
 
 interface AjazaNativeApi {
@@ -17,7 +22,8 @@ interface AjazaNativeApi {
   /** The widgets actually on his home screen, with the colour he set for each. */
   listWidgets(): string;
   /** Set or clear the accent colour of one placed widget, by its id. */
-  setWidgetColour(id: number, colour: string): boolean;
+  setWidgetColour(id: number, slot: string, colour: string): boolean;
+  setWidgetAlpha(id: number, step: number): boolean;
 }
 
 /**
@@ -74,10 +80,18 @@ export function listWidgets(): PlacedWidget[] {
   }
 }
 
-export function setWidgetColour(id: number, colour: string | null): void {
+export function setWidgetColour(id: number, slot: 'period' | 'service', colour: string | null): void {
   try {
-    api?.setWidgetColour(id, colour ?? '');
+    api?.setWidgetColour(id, slot, colour ?? '');
   } catch {
     // A widget that cannot be recoloured is not worth a crash.
+  }
+}
+
+export function setWidgetAlpha(id: number, step: number): void {
+  try {
+    api?.setWidgetAlpha(id, step);
+  } catch {
+    // Same here: a widget that cannot be faded is not worth a crash.
   }
 }
