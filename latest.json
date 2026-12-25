@@ -1,8 +1,8 @@
 {
-  "versionCode": 42,
-  "versionName": "0.8.2",
-  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.8.2/Ajaza-0.8.2.apk",
-  "sha256": "6bd88d98afd2bb680a4121dc4f5cb4a60d7373a449881e7ab7d113c1febe8cc8",
-  "size": 33303737,
-  "notes": "Ajaza 0.8.2 (build 42): new palette set, arm64-only build."
+  "versionCode": 43,
+  "versionName": "0.8.3",
+  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.8.3/Ajaza-0.8.3.apk",
+  "sha256": "8264f0a241f3b0f8fb4eec83ade655c546cc4e0295676d2e0ec0a2d313b95912",
+  "size": 33307541,
+  "notes": "Ajaza 0.8.3 (build 43)."
 }
