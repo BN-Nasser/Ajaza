@@ -8,6 +8,7 @@ import { formatDate } from '../format.ts';
 import { addDays, diffDays } from '../engine/dates.ts';
 import { nextEntryDefaults } from '../engine/history.ts';
 import { ImportScreen } from './ImportScreen.tsx';
+import { RebuildSheet } from './RebuildSheet.tsx';
 import { DateField } from '../ui/DateField.tsx';
 import type { Period } from '../engine/cycle.ts';
 import { useAlign, useNum, useStyles } from '../ui/common.tsx';
@@ -159,6 +160,7 @@ export function LogScreen() {
   const digits = (v: number | string) => n(v);
   const [sheet, setSheet] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [rebuildOpen, setRebuildOpen] = useState(false);
   const a = useAlign();
   const ar = lang === 'ar';
   const arrow = ar ? '\u2190' : '\u2192';
@@ -259,6 +261,7 @@ export function LogScreen() {
 
       <Action label={t(lang, 'addPast')} onPress={() => setSheet(true)} icon="chevRight" strong />
       <Action label={t(lang, 'importLbl')} onPress={() => setImportOpen(true)} icon="file" />
+      <Action label={t(lang, 'rebuildLbl')} onPress={() => setRebuildOpen(true)} icon="chevRight" />
       {data.log.length > 1 ? (
         <Pressable
           onPress={() =>
@@ -280,6 +283,7 @@ export function LogScreen() {
 
       {sheet ? <PastSheet onClose={() => setSheet(false)} /> : null}
       {importOpen ? <ImportScreen visible onClose={() => setImportOpen(false)} /> : null}
+      {rebuildOpen ? <RebuildSheet onClose={() => setRebuildOpen(false)} /> : null}
     </Page>
   );
 }

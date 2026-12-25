@@ -8,6 +8,7 @@ import { store } from '../data/storage.ts';
 import { applySettings, endRunningAndStartNext, initialLog, renamePeriod, setPeriodNote, setPeriodRange } from '../data/model.ts';
 import { adjustPeriod } from '../engine/adjust.ts';
 import { addPeriod, adjustAt, resetAt, deleteLast, endPeriodOn, extendPrevious, currentIndex, settle, resolveEndEdit, resolveStartEdit, setPeriodKind, type EditNoteResult, type KindNote } from '../engine/history.ts';
+import { previewRebuild, rebuildLog } from '../engine/rebuild.ts';
 import type { Period } from '../engine/cycle.ts';
 import { buildPlan, type Plan } from '../engine/cycle.ts';
 import { nameLog } from '../engine/names.ts';
@@ -86,6 +87,8 @@ interface Ctx {
   setPalette(palette: PaletteName): void;
   /** A ring colour of his own, or null to go back to the theme's. */
   setRing(slot: 'service' | 'stay' | 'leave', colour: string | null): void;
+  /** Rewrite the chain from the lengths he typed, in one write. False when the log cannot be rebuilt. */
+  applyRebuild(lengths: number[], firstKind: 'stay' | 'leave', names: (string | undefined)[]): boolean;
   setCurrentEnd(day: string): EditNoteResult;
   extendPrev(days: number): boolean;
   renamePeriodAt(index: number, name: string): boolean;
@@ -349,6 +352,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setScale: (scale) => commit({ ...data, appearance: { ...appearance, scale } }, false),
       setShape: (shape) => commit({ ...data, appearance: { ...appearance, shape } }, false),
       setPalette: (palette) => commit({ ...data, appearance: { ...appearance, palette } }, false),
+      applyRebuild: (lengths, firstKind, names) => {
+        const st = data.settings;
+        if (!st) return false;
+        const preview = previewRebuild(st, data.log, lengths, firstKind);
+        if (!preview.ok) return false;
+        const next = rebuildLog(preview.rows, data.log).map((p, i) => {
+          const name = names[i]?.trim();
+          return name ? { ...p, name, nameFixed: true } : p;
+        });
+        commit({ ...data, log: next });
+        return true;
+      },
       setRing: (slot, colour) => {
         const rings = { ...(appearance.rings ?? {}) };
         if (colour) rings[slot] = colour;
