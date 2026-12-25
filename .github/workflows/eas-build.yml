@@ -16,6 +16,8 @@ jobs:
           java-version: 17
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Test
+        run: npm test
       - name: Build signed APK locally with the Expo keystore
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
