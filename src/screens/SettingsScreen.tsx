@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FS from 'expo-file-system/legacy';
 import { useApp } from '../state/AppContext.tsx';
@@ -17,7 +17,7 @@ import { Action, Entry, Note, Page, SectionMark, Segmented } from '../ui/system.
 import { SHAPES, ServiceShape } from '../ui/shapes.tsx';
 import { DateField, NumberStepper } from '../ui/DateField.tsx';
 import { VERSION_NAME } from '../version.ts';
-import { Icon } from '../ui/Icon.tsx';
+import { Icon, type IconName } from '../ui/Icon.tsx';
 import { UpdateScreen } from './UpdateScreen.tsx';
 import { planSummary } from '../share/summary.ts';
 import { planIcs } from '../share/ics.ts';
@@ -40,6 +40,7 @@ export function SettingsScreen({ initialTab = 'service' }: { initialTab?: TabId 
   const [tab, setTab] = useState<TabId>(initialTab);
   const [showUpdates, setShowUpdates] = useState(false);
   const [denied, setDenied] = useState(false);
+  const [countdownDenied, setCountdownDenied] = useState(false);
   const [line, setLine] = useState('');
 
   useEffect(() => {
@@ -65,6 +66,26 @@ export function SettingsScreen({ initialTab = 'service' }: { initialTab?: TabId 
     const ok = await ensurePermission();
     setDenied(!ok);
     if (ok) app.setNotify(true);
+  };
+
+  /**
+   * The countdown is a notification too, so it asks for the same permission, at the moment he
+   * turns it on. If he says no, the switch stays off and the line under it says why, with a way
+   * into the phone's settings - never a switch that looks on and does nothing.
+   */
+  const toggleCountdown = async () => {
+    if (app.data.countdown) {
+      app.setCountdown(false);
+      setCountdownDenied(false);
+      return;
+    }
+    const ok = await ensurePermission();
+    setCountdownDenied(!ok);
+    if (ok) app.setCountdown(true);
+  };
+
+  const openPhoneSettings = () => {
+    void Linking.openSettings().catch(() => {});
   };
 
   const sharePlan = async () => {
@@ -142,39 +163,42 @@ export function SettingsScreen({ initialTab = 'service' }: { initialTab?: TabId 
   const accents: Accent[] = ['paper', 'amber', 'teal', 'blue'];
   const accentKey = (a: Accent) => ('accent' + a.charAt(0).toUpperCase() + a.slice(1)) as StringKey;
 
-  const tabs: { id: TabId; label: StringKey }[] = [
-    { id: 'service', label: 'settingsTabService' },
-    { id: 'look', label: 'settingsTabLook' },
-    { id: 'notify', label: 'settingsTabNotify' },
-    { id: 'data', label: 'settingsTabData' },
-    { id: 'updates', label: 'settingsTabUpdates' },
-    { id: 'about', label: 'settingsTabAbout' },
+  const tabs: { id: TabId; label: StringKey; icon: IconName }[] = [
+    { id: 'service', label: 'settingsTabService', icon: 'calendar' },
+    { id: 'look', label: 'settingsTabLook', icon: 'crescent' },
+    { id: 'notify', label: 'settingsTabNotify', icon: 'bell' },
+    { id: 'data', label: 'settingsTabData', icon: 'file' },
+    { id: 'updates', label: 'settingsTabUpdates', icon: 'refresh' },
+    { id: 'about', label: 'settingsTabAbout', icon: 'info' },
   ];
 
   return (
     <Page>
       <Text style={[s.title, align]}>{t(lang, 'settings')}</Text>
 
-      {/* The tabs: the chosen one is the page's ink with the rule under it, the rest are words. */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabBar} contentContainerStyle={s.tabBarInner}>
+      {/* The tabs: a tile each, an icon over the word, and the chosen one is the page's own ink
+          on a raised surface. Six of them in two rows of three, with room to breathe. */}
+      <View style={s.tabBar}>
         {tabs.map((x) => {
           const on = x.id === tab;
           return (
             <Pressable
               key={x.id}
               onPress={() => setTab(x.id)}
-              style={({ pressed }) => [s.tab, pressed ? { opacity: 0.6 } : null]}
+              style={({ pressed }) => [s.tab, on ? s.tabOn : null, pressed ? { opacity: 0.6 } : null]}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               accessibilityLabel={t(lang, x.label)}
               testID={`settings-tab-${x.id}`}
             >
-              <Text style={[s.tabText, on ? s.tabTextOn : null]}>{t(lang, x.label)}</Text>
-              <View style={[s.tabRule, on ? { backgroundColor: colors.text } : null]} />
+              <Icon name={x.icon} color={on ? colors.text : colors.muted} size={20} strokeWidth={on ? 2 : 1.7} />
+              <Text style={[s.tabText, on ? s.tabTextOn : null]} numberOfLines={1}>
+                {t(lang, x.label)}
+              </Text>
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
 
       {tab === 'service' ? (
         <>
@@ -341,6 +365,7 @@ export function SettingsScreen({ initialTab = 'service' }: { initialTab?: TabId 
             </View>
           </View>
           {denied ? <Note tone={colors.stay}>{t(lang, 'notifyPerm')}</Note> : null}
+          {denied ? <Action label={t(lang, 'openPhoneSettings')} onPress={openPhoneSettings} icon="chevRight" /> : null}
           <Note>{t(lang, 'remindersHint')}</Note>
 
           <SectionMark>{t(lang, 'countdownToggle')}</SectionMark>
@@ -354,11 +379,19 @@ export function SettingsScreen({ initialTab = 'service' }: { initialTab?: TabId 
                   { id: 'on' as const, label: t(lang, 'onLbl') },
                   { id: 'off' as const, label: t(lang, 'offLbl') },
                 ]}
-                onChange={(v) => app.setCountdown(v === 'on')}
+                onChange={(v) => {
+                  if ((v === 'on') !== app.data.countdown) void toggleCountdown();
+                }}
               />
             </View>
           </View>
           <Note>{t(lang, 'countdownHint')}</Note>
+          {countdownDenied && !app.data.countdown ? (
+            <>
+              <Note tone={colors.stay}>{t(lang, 'countdownPerm')}</Note>
+              <Action label={t(lang, 'openPhoneSettings')} onPress={openPhoneSettings} icon="chevRight" />
+            </>
+          ) : null}
 
           <SectionMark>{t(lang, 'weeklyPing')}</SectionMark>
           <View style={s.row}>
@@ -483,6 +516,9 @@ const PALETTE_KEYS: Record<PaletteName, StringKey> = {
   ink: 'paletteInk',
   cool: 'paletteCool',
   warm: 'paletteWarm',
+  signature: 'paletteSignature',
+  indigo: 'paletteIndigo',
+  clay: 'paletteClay',
   sand: 'paletteSand',
   slate: 'paletteSlate',
   olive: 'paletteOlive',
@@ -503,12 +539,23 @@ const PREVIEW_PERIODS = [
 const makeStyles = () =>
   StyleSheet.create({
     title: { color: colors.text, fontSize: font.title, lineHeight: leading.title, fontWeight: '700', letterSpacing: -0.4 },
-    tabBar: { marginTop: space.sm, marginHorizontal: -geo.gutter, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-    tabBarInner: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: geo.gutter, gap: space.sm, alignItems: 'flex-end' },
-    tab: { flexBasis: '31%', paddingTop: space.xs, alignItems: 'center' },
-    tabText: { color: colors.muted, fontSize: font.label, lineHeight: leading.label, fontWeight: '600', paddingBottom: space.sm },
+    tabBar: { marginTop: space.md, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'space-between' },
+    tab: {
+      flexBasis: '31%',
+      flexGrow: 1,
+      minHeight: 62,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 7,
+      paddingVertical: space.sm,
+      paddingHorizontal: space.xs,
+      borderRadius: radius.sm,
+      borderWidth: 1,
+      borderColor: 'transparent',
+    },
+    tabOn: { backgroundColor: colors.surfaceAlt, borderColor: colors.borderHi },
+    tabText: { color: colors.muted, fontSize: font.small, lineHeight: leading.small, fontWeight: '600' },
     tabTextOn: { color: colors.text, fontWeight: '800' },
-    tabRule: { height: 2, alignSelf: 'stretch', backgroundColor: 'transparent', borderRadius: 1 },
     back: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 36 },
     backText: { color: colors.textDim, fontSize: font.body, lineHeight: leading.body, fontWeight: '700' },
     pad: { marginTop: space.sm },
@@ -522,8 +569,8 @@ const makeStyles = () =>
     swatchWrap: { padding: 3, borderRadius: radius.sm, borderWidth: 1.5, borderColor: 'transparent' },
     swatch: { width: 30, height: 30, borderRadius: radius.xs, alignItems: 'center', justifyContent: 'center' },
     swatchLbl: { color: colors.muted, fontSize: font.small, lineHeight: leading.small },
-    shapeRow: { flexDirection: 'row', gap: space.sm, marginTop: space.sm },
-    shapeTile: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: space.sm, paddingHorizontal: 2, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border },
+    shapeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
+    shapeTile: { flexBasis: '22%', flexGrow: 1, alignItems: 'center', gap: 6, paddingVertical: space.sm, paddingHorizontal: 2, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border },
     shapePreview: { height: 40, justifyContent: 'center', width: '100%' },
     shapeName: { color: colors.muted, fontSize: 10, lineHeight: 14, fontWeight: '700' },
     palRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 46, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },

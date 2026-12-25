@@ -25,7 +25,8 @@ export type IconName =
   | 'leaveBag'
   | 'medicalCross'
   | 'bolt'
-  | 'ticket';
+  | 'ticket'
+  | 'info';
 
 /**
  * One icon set for the whole app: every mark is drawn here as vector paths on the same
@@ -63,6 +64,13 @@ export function Icon({ name, color, size = 22, strokeWidth = 1.8 }: { name: Icon
       {name === 'plus' && <Path d="M12 5.2v13.6M5.2 12h13.6" {...p} />}
       {name === 'minus' && <Path d="M5.2 12h13.6" {...p} />}
       {name === 'check' && <Path d="M5 12.4l4.6 4.6L19 6.6" {...p} />}
+      {name === 'info' && (
+        <>
+          <Circle cx="12" cy="12" r="8.6" {...p} />
+          <Path d="M12 11v6" {...p} />
+          <Circle cx="12" cy="7.8" r="1" fill={color} stroke="none" />
+        </>
+      )}
       {name === 'chevLeft' && <Path d="M14.6 5.4 8 12l6.6 6.6" {...p} />}
       {name === 'chevRight' && <Path d="M9.4 5.4 16 12l-6.6 6.6" {...p} />}
       {name === 'chevDown' && <Path d="M5.4 9.2 12 15.8l6.6-6.6" {...p} />}

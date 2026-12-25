@@ -26,6 +26,8 @@ export interface AppData {
   backupAt?: ISODate;
   /** How the app is drawn: mode, accent and text size. */
   appearance: Appearance;
+  /** Bumped when the shipped default changes, so an existing choice is moved once and then left alone. */
+  appearanceV?: number;
   /** Lines he wrote himself, shown alongside the built-in verses and sentences. */
   userQuotes?: string[];
   /** The folder he picked for the weekly backup, as a SAF URI. */

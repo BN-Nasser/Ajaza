@@ -191,7 +191,10 @@ export function HomeScreen() {
 
         {/* The one place that carries the day's meaning: what he is in, how much is left of it,
             and the date it turns. Set in ink on the page's own paper, full bleed, no card. */}
-        <View style={s2.hero}>
+        {/* The hero takes the colour of what he is actually in - brass while he is in, green
+            while he is on leave - so the page has one loud surface and it means something. The
+            ink on it is the page's own ground, readable on every palette. */}
+        <View style={[s2.hero, { backgroundColor: stateTone }]}>
           <View style={s2.heroTop}>
             <Mark tone={stateTone} size={8} />
             <Text style={s2.heroState}>{cur?.name ?? stateLabel}</Text>
@@ -474,7 +477,6 @@ const makeStyles = () =>
       marginHorizontal: -geo.gutter,
       paddingHorizontal: geo.gutter,
       paddingVertical: space.xl,
-      backgroundColor: colors.text,
     },
     heroTop: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     heroState: { color: colors.bg, fontSize: font.label, lineHeight: leading.label, fontWeight: '700', opacity: 0.75 },

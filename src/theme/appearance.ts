@@ -1,4 +1,4 @@
-import { darken, page, series, type PaletteName, type Series } from './palettes.ts';
+import { darken, inks, page, series, type Page, type PaletteName, type Series } from './palettes.ts';
 
 export type { PaletteName };
 
@@ -16,7 +16,7 @@ export interface Appearance {
   palette: PaletteName;
 }
 
-export const DEFAULT_APPEARANCE: Appearance = { mode: 'dark', accent: 'paper', scale: 'm', shape: 'band', palette: 'current' };
+export const DEFAULT_APPEARANCE: Appearance = { mode: 'dark', accent: 'paper', scale: 'm', shape: 'band', palette: 'signature' };
 
 /** A stored appearance from an older build has no shape or palette; fill them rather than crash. */
 export function withDefaults(a: Partial<Appearance> | undefined): Appearance {
@@ -56,7 +56,7 @@ export function seriesFor(app: Appearance): Series {
 export function paletteFor(app: Appearance): Record<string, string> {
   const accent = ACCENTS[app.accent] ?? ACCENTS.paper;
   const s = seriesFor(app);
-  const ground = app.mode === 'light' ? page.light : page.dark;
+  const ground: Page = inks[app.palette]?.[app.mode] ?? (app.mode === 'light' ? page.light : page.dark);
   const k = app.mode === 'light' ? 0.62 : 1;
   const tint = (hex: string) => (k === 1 ? hex : darken(hex, k));
   return {

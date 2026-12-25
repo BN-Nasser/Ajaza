@@ -48,6 +48,7 @@ export function parseBackup(text: string): ParseResult {
   const countdown = r.countdown === false ? false : true;
   const backupAt = typeof r.backupAt === 'string' && isISODate(r.backupAt) ? r.backupAt : undefined;
   const appearance = (r.appearance && typeof r.appearance === 'object' ? r.appearance : EMPTY_DATA.appearance) as AppData['appearance'];
+  const appearanceV = Number.isInteger(r.appearanceV) ? (r.appearanceV as number) : undefined;
   const userQuotes = Array.isArray(r.userQuotes)
     ? (r.userQuotes as unknown[])
         .filter((q): q is string => typeof q === 'string' && q.trim().length > 0)
@@ -58,5 +59,6 @@ export function parseBackup(text: string): ParseResult {
   if (userQuotes.length) data.userQuotes = userQuotes;
   if (typeof r.backupDir === 'string' && r.backupDir.startsWith('content://')) data.backupDir = r.backupDir;
   if (backupAt) data.backupAt = backupAt;
+  if (appearanceV !== undefined) data.appearanceV = appearanceV;
   return { ok: true, data };
 }

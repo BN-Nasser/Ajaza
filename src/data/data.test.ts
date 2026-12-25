@@ -5,6 +5,7 @@ import { exportBackup, parseBackup } from './backup.ts';
 import { Store, type KV } from './store.ts';
 import { EMPTY_DATA, type AppData } from './types.ts';
 import { DEFAULT_DATA } from './defaultState.ts';
+import { DEFAULT_APPEARANCE } from '../theme/appearance.ts';
 
 const settings = { startDate: '2026-12-03', endDate: '2027-09-01', stayDays: 15, leaveDays: 15 };
 
@@ -90,4 +91,22 @@ test('a saved file that still carries the old leave type loads and keeps its per
     assert.equal(back.data.log.length, 3);
     assert.deepEqual(back.data.log[1], { kind: 'leave', start: '2026-12-18', end: '2026-12-27' });
   }
+});
+
+test('the new shipped look reaches a phone that already had one, exactly once', async () => {
+  const mem = new Map<string, string>();
+  const kv: KV = { getItem: async (k) => mem.get(k) ?? null, setItem: async (k, v) => void mem.set(k, v) };
+  // An install from before this release: it has its own look, and no appearance version.
+  const old = { ...EMPTY_DATA, settings, appearance: { mode: 'light', accent: 'teal', scale: 'l', shape: 'ring', palette: 'cool' } as AppData['appearance'] };
+  await new Store(kv).save(old);
+  const moved = await new Store(kv).load();
+  assert.deepEqual(moved.appearance, DEFAULT_APPEARANCE);
+  assert.equal(moved.appearanceV, 1);
+  // His periods come through untouched.
+  assert.deepEqual(moved.settings, settings);
+  // He picks something else; a later launch must not move it again.
+  const picked = { ...moved, appearance: { ...moved.appearance, palette: 'plum' as const } };
+  await new Store(kv).save(picked);
+  const later = await new Store(kv).load();
+  assert.equal(later.appearance.palette, 'plum');
 });

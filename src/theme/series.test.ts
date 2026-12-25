@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { distance, series } from './palettes.ts';
+import { contrast, distance, inks, series } from './palettes.ts';
 import { customPair, paletteFor, withDefaults, type Accent, type Shape } from './appearance.ts';
 import { SHAPES, tallyBlocks } from '../ui/shapeModel.ts';
 
@@ -37,7 +37,8 @@ test('the live palette carries the chosen series, and a paper page darkens it ra
 test('an appearance saved by an older build gets a shape and a palette instead of crashing', () => {
   const old = withDefaults({ mode: 'dark', accent: 'paper', scale: 'm' } as never);
   assert.equal(old.shape, 'band');
-  assert.equal(old.palette, 'current');
+  // The shipped default is the app's own colour now, not the neutral one it started with.
+  assert.equal(old.palette, 'signature');
   assert.equal(paletteFor(old).stay.length, 7);
 });
 
@@ -55,4 +56,28 @@ test('every shape exists, is distinct, and the tally draws its own blocks', () =
   assert.notEqual(blocks[0].tone, blocks[8].tone);
   assert.equal(blocks[0].ahead, false);
   assert.equal(blocks[23].ahead, true);
+});
+
+test('every palette carries ink it can actually be read on', () => {
+  for (const [name, both] of Object.entries(inks)) {
+    for (const mode of ['dark', 'light'] as const) {
+      const g = both[mode];
+      assert.ok(contrast(g.text, g.bg) >= 7, `${name}/${mode}: text on the page is ${contrast(g.text, g.bg)}`);
+      assert.ok(contrast(g.textDim, g.bg) >= 4.5, `${name}/${mode}: dim text is ${contrast(g.textDim, g.bg)}`);
+      assert.ok(contrast(g.muted, g.bg) >= 3, `${name}/${mode}: muted text is ${contrast(g.muted, g.bg)}`);
+      assert.ok(contrast(g.text, g.surface) >= 6, `${name}/${mode}: text on a card is ${contrast(g.text, g.surface)}`);
+      assert.ok(contrast(g.border, g.bg) >= 1.15, `${name}/${mode}: the hairline is invisible`);
+    }
+  }
+});
+
+test('the page follows the palette, not the default one', () => {
+  const sand = paletteFor(withDefaults({ palette: 'sand' }));
+  const plum = paletteFor(withDefaults({ palette: 'plum' }));
+  const def = paletteFor(withDefaults({ palette: 'current' }));
+  assert.notEqual(sand.bg, def.bg);
+  assert.notEqual(sand.text, def.text);
+  assert.notEqual(plum.text, sand.text);
+  // and the ink is not a neutral white on a tinted ground
+  assert.notEqual(sand.text, '#FFFFFF');
 });

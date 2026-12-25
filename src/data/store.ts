@@ -1,5 +1,13 @@
 import { type AppData } from './types.ts';
 import { DEFAULT_DATA } from './defaultState.ts';
+import { DEFAULT_APPEARANCE } from '../theme/appearance.ts';
+
+/**
+ * The version of the shipped look. When it goes up, an install that already had a look of its
+ * own is moved to the new default exactly once - he asked for the new colour to actually arrive
+ * on his phone - and from then on his own choice is the one that stays.
+ */
+const APPEARANCE_VERSION = 1;
 import { parseBackup, exportBackup } from './backup.ts';
 
 export interface KV {
@@ -20,7 +28,13 @@ export class Store {
     const text = await this.kv.getItem(KEY);
     if (text) {
       const parsed = parseBackup(text);
-      if (parsed.ok) this.cache = parsed.data;
+      if (parsed.ok) {
+        this.cache = parsed.data;
+        if ((this.cache.appearanceV ?? 0) < APPEARANCE_VERSION) {
+          this.cache = { ...this.cache, appearance: { ...DEFAULT_APPEARANCE }, appearanceV: APPEARANCE_VERSION };
+          await this.save(this.cache);
+        }
+      }
     }
     return this.cache;
   }
