@@ -20,6 +20,7 @@ interface AjazaNativeApi {
   /** Ask the launcher to place one of the widgets. Returns false when it cannot be asked. */
   pinWidget(provider: string): boolean;
   openWidgetPicker(): boolean;
+  pinResultAt(): number;
   /** The widgets actually on his home screen, with the colour he set for each. */
   listWidgets(): string;
   /** Set or clear the accent colour of one placed widget, by its id. */
@@ -102,5 +103,14 @@ export function setWidgetAlpha(id: number, step: number): void {
     api?.setWidgetAlpha(id, step);
   } catch {
     // Same here: a widget that cannot be faded is not worth a crash.
+  }
+}
+
+/** When the launcher last confirmed a pin, in epoch ms, or 0 if it never did. */
+export function pinResultAt(): number {
+  try {
+    return api?.pinResultAt() ?? 0;
+  } catch {
+    return 0;
   }
 }

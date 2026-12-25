@@ -5,7 +5,7 @@ import { t, type StringKey } from '../i18n/strings.ts';
 import { colors } from '../theme/colors.ts';
 import { font, leading, radius, space } from '../theme/tokens.ts';
 import { WIDGET_DESIGNS, type WidgetDesign } from '../native/designs.ts';
-import { listWidgets, openWidgetPicker, pinWidget, setWidgetAlpha, setWidgetColour, type PlacedWidget } from '../native/ajaza.ts';
+import { listWidgets, openWidgetPicker, pinResultAt, pinWidget, setWidgetAlpha, setWidgetColour, type PlacedWidget } from '../native/ajaza.ts';
 import { RING_COLOURS } from '../theme/ringPalette.ts';
 import { homeSummary } from '../home.ts';
 import { formatDate, todayISO } from '../format.ts';
@@ -49,17 +49,27 @@ export function WidgetsScreen() {
       setHint(t(lang, 'wPinNo'));
       return;
     }
-    setTimeout(() => {
+    // The launcher answers through a callback when it really placed the widget, so the usual
+    // case is known at once. The timer is the fallback for launchers that never call back.
+    let tries = 0;
+    const check = () => {
+      tries += 1;
+      const confirmed = pinResultAt() > 0;
       const after = listWidgets().filter((w) => w.design === d.id).length;
       refresh();
-      if (after <= before) {
-        setRefused(true);
-        setHint(t(lang, 'wPinRefused'));
-      } else {
+      if (confirmed || after > before) {
         setRefused(false);
         setHint(null);
+        return;
       }
-    }, 2500);
+      if (tries < 8) {
+        setTimeout(check, 400);
+        return;
+      }
+      setRefused(true);
+      setHint(t(lang, 'wPinRefused'));
+    };
+    setTimeout(check, 400);
   };
 
   const st = data.settings && plan ? homeSummary(p as never, data.settings, today) : null;

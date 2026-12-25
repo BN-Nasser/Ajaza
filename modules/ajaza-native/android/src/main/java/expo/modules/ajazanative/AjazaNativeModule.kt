@@ -97,14 +97,36 @@ class AjazaNativeModule : Module() {
       if (!manager.isRequestPinAppWidgetSupported) return@Function false
       val cls = runCatching { Class.forName(provider) }.getOrNull() ?: return@Function false
       val component = ComponentName(ctx, cls)
+      // The launcher fires this only when the widget was really placed, so the tab can stop
+      // guessing from a timer. Delivered through our own PendingIntent, so it runs as us.
+      val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+      } else {
+        PendingIntent.FLAG_UPDATE_CURRENT
+      }
+      val callback = PendingIntent.getBroadcast(
+        ctx,
+        0,
+        Intent(ctx, AjazaPinReceiver::class.java).setAction(AjazaPinReceiver.ACTION),
+        flags,
+      )
+      ctx.getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE).edit()
+        .putLong(AjazaPinReceiver.PINNED_AT, 0L).apply()
       val activity = appContext.currentActivity
       if (activity != null) {
         activity.runOnUiThread {
-          runCatching { manager.requestPinAppWidget(component, null, null) }
+          runCatching { manager.requestPinAppWidget(component, null, callback) }
         }
         return@Function true
       }
-      runCatching { manager.requestPinAppWidget(component, null, null) }.getOrDefault(false)
+      runCatching { manager.requestPinAppWidget(component, null, callback) }.getOrDefault(false)
+    }
+
+    // When the launcher last confirmed a pin, as epoch ms, or 0 when it never did.
+    Function("pinResultAt") {
+      ctx.getSharedPreferences(WIDGET_PREFS, Context.MODE_PRIVATE)
+        .getLong(AjazaPinReceiver.PINNED_AT, 0L)
+        .toDouble()
     }
 
     // Where a launcher will not honour a pin request, the honest next step is the widget picker

@@ -16,6 +16,13 @@
         android:name="android.appwidget.provider"
         android:resource="@xml/ajaza_widget_info" />
     </receiver>
+    <receiver
+      android:name="expo.modules.ajazanative.AjazaPinReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="expo.modules.ajazanative.PIN_RESULT" />
+      </intent-filter>
+    </receiver>
     <provider
       android:name="androidx.core.content.FileProvider"
       android:authorities="${applicationId}.ajazaupdates"
