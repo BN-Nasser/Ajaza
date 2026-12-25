@@ -6,6 +6,7 @@ import { colors } from '../theme/colors.ts';
 import { font, leading, radius, space } from '../theme/tokens.ts';
 import { formatDate } from '../format.ts';
 import { addDays, diffDays } from '../engine/dates.ts';
+import { isCorrected } from '../data/recordMigration.ts';
 import { nextEntryDefaults } from '../engine/history.ts';
 import { ImportScreen } from './ImportScreen.tsx';
 import { RebuildSheet } from './RebuildSheet.tsx';
@@ -155,7 +156,7 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
  */
 export function LogScreen() {
   const s = useStyles(makeStyles);
-  const { plan, data, lang, current, endRunning, removeLast, restoreRecord } = useApp();
+  const { plan, data, lang, current, endRunning, removeLast, restoreRecord, applyCorrection } = useApp();
   const n = useNum();
   const digits = (v: number | string) => n(v);
   const [sheet, setSheet] = useState(false);
@@ -264,15 +265,19 @@ export function LogScreen() {
       <Action label={t(lang, 'rebuildLbl')} onPress={() => setRebuildOpen(true)} icon="chevRight" />
       {data.recordBackup ? (
         <Pressable
-          onPress={() =>
-            Alert.alert(t(lang, 'restoreOldLbl'), t(lang, 'restoreOldMsg'), [
+          onPress={() => {
+            // One row, two directions: after a restore it offers the correction back.
+            const fixed = data.settings ? isCorrected(data.settings.startDate, data.log) : true;
+            const lbl = fixed ? t(lang, 'restoreOldLbl') : t(lang, 'applyFixLbl');
+            const msg = fixed ? t(lang, 'restoreOldMsg') : t(lang, 'applyFixMsg');
+            Alert.alert(lbl, msg, [
               { text: t(lang, 'cancel'), style: 'cancel' },
-              { text: t(lang, 'restoreOldLbl'), style: 'destructive', onPress: () => restoreRecord() },
-            ])
-          }
+              { text: lbl, style: 'destructive', onPress: () => (fixed ? restoreRecord() : applyCorrection()) },
+            ]);
+          }}
           style={s.delRow}
         >
-          <Text style={[s.del, a]}>{t(lang, 'restoreOldLbl')}</Text>
+          <Text style={[s.del, a]}>{data.settings && isCorrected(data.settings.startDate, data.log) ? t(lang, 'restoreOldLbl') : t(lang, 'applyFixLbl')}</Text>
         </Pressable>
       ) : null}
       {data.log.length > 1 ? (

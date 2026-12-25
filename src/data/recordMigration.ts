@@ -72,3 +72,23 @@ export function migrateRecord(data: AppData, today: ISODate): AppData {
 
 /** How many days the corrected chain covers, so a screen can say it without recomputing. */
 export const correctedSpan = () => diffDays(RECORD_START, CHAIN.reduce((n, c) => n + c.length, 0) > 0 ? addDays(RECORD_START, CHAIN.reduce((n, c) => n + c.length, 0) - 1) : RECORD_START) + 1;
+
+/** True when what is on screen is the corrected record rather than the old one. */
+export function isCorrected(startDate: ISODate, log: Period[]): boolean {
+  return startDate === RECORD_START && samePeriods(log, correctedLog());
+}
+
+/**
+ * Put the correction back, for the row that flips after a restore. Deliberate: he tapped it and
+ * confirmed it, so no guards here - but it leaves the kept copy of the old record alone, so the
+ * door swings both ways as often as he likes.
+ */
+export function reapplyRecord(data: AppData): AppData {
+  if (!data.settings) return data;
+  return {
+    ...data,
+    settings: { ...data.settings, startDate: RECORD_START },
+    log: correctedLog(),
+    recordV: RECORD_VERSION,
+  };
+}

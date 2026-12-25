@@ -1,3 +1,4 @@
+import { addDays } from '../engine/dates.ts';
 import type { ISODate } from '../engine/dates.ts';
 import type { Plan } from '../engine/cycle.ts';
 import type { Settings } from '../engine/cycle.ts';
@@ -89,4 +90,39 @@ export function countdownPayload(plan: Plan, s: Settings, today: ISODate, lang: 
       : `${t(lang, isLeave ? 'countdownBack' : 'countdownLeaveStart')} ${formatDate(st.changeOn, lang, false)}`,
     targetAt: target.getTime(),
   };
+}
+
+/** How many days the widget can draw on its own, without the app running again. */
+export const WIDGET_HORIZON = 45;
+
+/**
+ * What the native side keeps so it can draw the right day on its own.
+ *
+ * The launcher redraws the widget, not the app, and the widget cannot compute a plan. So the
+ * app hands it one finished payload per day for the next six weeks, and the widget only looks
+ * up the day it is drawing. That way the number is right on any redraw, whether or not the app
+ * has been opened since the schedule was written.
+ */
+export interface WidgetSchedule {
+  v: 2;
+  /** The day this schedule was written, for the native side to notice it is old. */
+  takenOn: ISODate;
+  /** One payload per day, keyed by the day it is for. */
+  days: Record<string, WidgetPayload>;
+}
+
+export function widgetSchedule(
+  plan: Plan,
+  s: Settings,
+  today: ISODate,
+  lang: Lang,
+  numerals: Numerals,
+  horizon = WIDGET_HORIZON,
+): WidgetSchedule {
+  const days: Record<string, WidgetPayload> = {};
+  for (let i = 0; i < horizon; i++) {
+    const day = addDays(today, i);
+    days[day] = widgetPayload(plan, s, day, lang, numerals);
+  }
+  return { v: 2, takenOn: today, days };
 }

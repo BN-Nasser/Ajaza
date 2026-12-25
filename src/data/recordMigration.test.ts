@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EMPTY_DATA, type AppData } from './types.ts';
-import { correctedLog, migrateRecord, RECORD_START } from './recordMigration.ts';
+import { correctedLog, isCorrected, migrateRecord, reapplyRecord, RECORD_START } from './recordMigration.ts';
 import { buildPlan } from '../engine/cycle.ts';
 import { diffDays } from '../engine/dates.ts';
 
@@ -76,4 +76,30 @@ test('the corrected chain still plans forward without a gap', () => {
   const plan = buildPlan(out.settings!, out.log);
   assert.equal(plan.periods[8].start, '2027-01-04');
   assert.equal(plan.periods[8].kind, 'stay');
+});
+
+test('the door swings both ways: restore, then apply the correction again', () => {
+  const fixed = migrateRecord(data, '2026-12-25');
+  assert.equal(isCorrected(fixed.settings!.startDate, fixed.log), true);
+  // What the restore row does: the old record back, and the kept copy untouched.
+  const back = { ...fixed, settings: { ...fixed.settings!, startDate: fixed.recordBackup!.startDate }, log: fixed.recordBackup!.log };
+  assert.equal(isCorrected(back.settings.startDate, back.log), false);
+  assert.ok(back.recordBackup);
+  // And what the row does after that: the correction again, with the old record still kept.
+  const again = reapplyRecord(back);
+  assert.equal(isCorrected(again.settings!.startDate, again.log), true);
+  assert.equal(again.recordBackup!.startDate, '2026-07-16');
+  assert.equal(again.recordBackup!.log.length, 6);
+  assert.equal(again.log.length, 8);
+  // Twice more, to be sure nothing accumulates.
+  const b2 = { ...again, settings: { ...again.settings!, startDate: again.recordBackup!.startDate }, log: again.recordBackup!.log };
+  assert.equal(reapplyRecord(b2).log.length, 8);
+});
+
+test('a record he edited after the correction is not mistaken for the old one', () => {
+  const fixed = migrateRecord(data, '2026-12-25');
+  const edited = { ...fixed, log: fixed.log.map((p, i) => (i === 0 ? { ...p, name: 'مركز التدريب' } : p)) };
+  assert.equal(isCorrected(edited.settings!.startDate, edited.log), true, 'names are his, the dates are the record');
+  const moved = { ...fixed, settings: { ...fixed.settings!, startDate: '2026-07-16' } };
+  assert.equal(isCorrected(moved.settings.startDate, moved.log), false);
 });

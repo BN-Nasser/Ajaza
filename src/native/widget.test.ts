@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildPlan } from '../engine/cycle.ts';
-import { countdownPayload, widgetPayload } from './widget.ts';
+import { countdownPayload, widgetPayload, widgetSchedule, WIDGET_HORIZON } from './widget.ts';
 
 const settings = { startDate: '2026-12-03', endDate: '2027-09-01', stayDays: 15, leaveDays: 15 };
 const log = [
@@ -49,4 +49,32 @@ test('the countdown counts down to the end of the period he is in', () => {
 test('no countdown once the service is over', () => {
   const plan = buildPlan(settings, log);
   assert.equal(countdownPayload(plan, settings, '2027-10-01', 'ar', 'latin'), null);
+});
+
+test('the widget is handed one payload per day, so it can draw without the app', () => {
+  const plan = buildPlan(settings, log);
+  const sc = widgetSchedule(plan, settings, '2026-12-25', 'ar', 'latin');
+  const keys = Object.keys(sc.days);
+  assert.equal(sc.v, 2);
+  assert.equal(sc.takenOn, '2026-12-25');
+  assert.equal(keys.length, WIDGET_HORIZON);
+  assert.equal(keys[0], '2026-12-25');
+  assert.equal(keys[keys.length - 1], '2027-02-07');
+  assert.equal(sc.days['2026-12-25'].big, '7');
+});
+
+test('each day in the schedule carries its own number, one less than the day before', () => {
+  const plan = buildPlan(settings, log);
+  const sc = widgetSchedule(plan, settings, '2026-12-25', 'ar', 'latin');
+  assert.equal(sc.days['2026-12-26'].big, '6');
+  assert.equal(sc.days['2026-12-31'].big, '1');
+  assert.equal(sc.days['2026-12-31'].sub, 'الرجوع 1 يناير');
+});
+
+test('the schedule turns the page by itself when a period ends', () => {
+  const plan = buildPlan(settings, log);
+  const sc = widgetSchedule(plan, settings, '2026-12-30', 'ar', 'latin');
+  assert.match(sc.days['2027-01-01'].title, /^إجازة/);
+  assert.match(sc.days['2027-01-02'].title, /^إقامة/);
+  assert.equal(sc.days['2027-01-02'].sub, 'إجازتك 17 يناير');
 });

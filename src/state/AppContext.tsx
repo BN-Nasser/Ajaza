@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 import * as FS from 'expo-file-system/legacy';
 import * as Notifications from 'expo-notifications';
+import { reapplyRecord } from '../data/recordMigration.ts';
 import { exportBackup } from '../data/backup.ts';
 import { EMPTY_DATA, type AppData, type Lang, type Numerals, type Pass, type Settings } from '../data/types.ts';
 import { store } from '../data/storage.ts';
@@ -25,7 +26,7 @@ import { useUpdater } from '../update/useUpdater.ts';
 import { planReminders } from '../notify/reminders.ts';
 import { syncReminders } from '../notify/schedule.ts';
 import { pushCountdown, pushWidget } from '../native/ajaza.ts';
-import { countdownPayload, widgetPayload } from '../native/widget.ts';
+import { countdownPayload, widgetSchedule } from '../native/widget.ts';
 import { t } from '../i18n/strings.ts';
 import { applyAppearance } from '../theme/colors.ts';
 import { applyScale } from '../theme/tokens.ts';
@@ -91,6 +92,8 @@ interface Ctx {
   applyRebuild(lengths: number[], firstKind: 'stay' | 'leave', names: (string | undefined)[]): boolean;
   /** Put back the record as it stood before the correction. */
   restoreRecord(): boolean;
+  /** Put the correction back after a restore. */
+  applyCorrection(): boolean;
   setCurrentEnd(day: string): EditNoteResult;
   extendPrev(days: number): boolean;
   renamePeriodAt(index: number, name: string): boolean;
@@ -177,7 +180,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!ready || !raw.settings) return;
     const log = settle(raw.settings, raw.log, today);
     const plan = buildPlan(raw.settings, log);
-    pushWidget(widgetPayload(plan, raw.settings, today, raw.lang, raw.numerals));
+    pushWidget(widgetSchedule(plan, raw.settings, today, raw.lang, raw.numerals));
     pushCountdown(raw.countdown && raw.notify ? countdownPayload(plan, raw.settings, today, raw.lang, raw.numerals) : null);
   }, [ready, raw, today]);
 
@@ -357,7 +360,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       restoreRecord: () => {
         const b = data.recordBackup;
         if (!b || !data.settings) return false;
-        commit({ ...data, settings: { ...data.settings, startDate: b.startDate }, log: b.log.map((p) => ({ ...p })), recordBackup: undefined });
+        // The kept copy stays, so the row can offer the correction again.
+        commit({ ...data, settings: { ...data.settings, startDate: b.startDate }, log: b.log.map((p) => ({ ...p })) });
+        return true;
+      },
+      applyCorrection: () => {
+        if (!data.recordBackup) return false;
+        commit(reapplyRecord(data));
         return true;
       },
       applyRebuild: (lengths, firstKind, names) => {

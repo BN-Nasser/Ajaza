@@ -1,5 +1,5 @@
 import { requireNativeModule } from 'expo-modules-core';
-import type { WidgetPayload, CountdownPayload } from './widget.ts';
+import type { WidgetSchedule, CountdownPayload } from './widget.ts';
 
 interface AjazaNativeApi {
   setWidget(payload: string): boolean;
@@ -26,9 +26,9 @@ export function hasNative(): boolean {
   return api !== null;
 }
 
-export function pushWidget(payload: WidgetPayload): void {
+export function pushWidget(schedule: WidgetSchedule): void {
   try {
-    api?.setWidget(JSON.stringify(payload));
+    api?.setWidget(JSON.stringify(schedule));
   } catch {
     // A widget that cannot be drawn is not worth a crash.
   }
