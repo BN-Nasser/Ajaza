@@ -1,8 +1,8 @@
 {
-  "versionCode": 54,
-  "versionName": "0.9.4",
-  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.9.4/Ajaza-0.9.4.apk",
-  "sha256": "ee9e2b25a65a15e9bc67a4724e9361d69067b1047b53db022be2d8a1e136dbc4",
-  "size": 33413200,
-  "notes": "Ajaza 0.9.4 (build 54): ten widget designs on one shared base, the old widget kept so a placed one survives, a colour per placed widget, and the dial silhouette as the notification icon."
+  "versionCode": 56,
+  "versionName": "0.9.6",
+  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.9.6/Ajaza-0.9.6.apk",
+  "sha256": "cdb5402e467b5441c471749d3411b74c657e2c16baeba6c6730385461b59961c",
+  "size": 33419540,
+  "notes": "Ajaza 0.9.6 (build 56): the readings beside the dial with a key of coloured dots, a clear centre with only the percentage, two colour slots and five transparency steps per placed widget, and everything inside scaling with the widget."
 }
