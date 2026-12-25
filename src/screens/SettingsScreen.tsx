@@ -467,13 +467,28 @@ export function SettingsScreen({ initialTab = 'service' }: { initialTab?: TabId 
 }
 
 const shapeKey = (sh: Shape) =>
-  ({ band: 'shapeBand', ring: 'shapeRing', arc: 'shapeArc', tally: 'shapeTally', figure: 'shapeFigure' } as const)[sh];
+  ({
+    band: 'shapeBand',
+    ring: 'shapeRing',
+    arc: 'shapeArc',
+    tally: 'shapeTally',
+    figure: 'shapeFigure',
+    halo: 'shapeHalo',
+    bezel: 'shapeBezel',
+    sunburst: 'shapeSunburst',
+  } as const)[sh];
 
 const PALETTE_KEYS: Record<PaletteName, StringKey> = {
   current: 'paletteCurrent',
   ink: 'paletteInk',
   cool: 'paletteCool',
   warm: 'paletteWarm',
+  sand: 'paletteSand',
+  slate: 'paletteSlate',
+  olive: 'paletteOlive',
+  plum: 'palettePlum',
+  coast: 'paletteCoast',
+  ember: 'paletteEmber',
   custom: 'paletteCustom',
 };
 

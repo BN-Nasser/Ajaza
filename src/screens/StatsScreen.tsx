@@ -147,11 +147,6 @@ export function StatsScreen({ initialExtra = 0 }: { initialExtra?: number } = {}
         );
       })()}
 
-      <SectionMark>{t(lang, 'byTypeLbl')}</SectionMark>
-      <Entry label={t(lang, 'normalLeave')} value={`${digits(st.byType.normal)} ${days}`} />
-      <Entry label={t(lang, 'sickLeave')} value={`${digits(st.byType.sick)} ${days}`} />
-      <Entry label={t(lang, 'casualLeave')} value={`${digits(st.byType.casual)} ${days}`} last />
-
       <SectionMark>{`${t(lang, 'yearBalanceLbl')} ${digits(st.year)}`}</SectionMark>
       <Entry label={t(lang, 'usedLbl')} value={`${digits(st.yearUsed)} ${days}`} tone={colors.stay} last />
 

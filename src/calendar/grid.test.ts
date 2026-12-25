@@ -25,19 +25,16 @@ test('dayState finds stay, leave and gaps', () => {
   assert.equal(dayState(periods, 1, '2026-12-01'), null);
 });
 
-test('calendar keeps each logged leave kind on its days without changing projected defaults', () => {
+test('a leave is a leave, whether it was logged or projected', () => {
   const periods = [
-    { kind: 'leave', leaveType: 'normal', start: '2027-02-08', end: '2027-02-09' },
-    { kind: 'leave', leaveType: 'sick', start: '2027-02-12', end: '2027-02-13' },
-    { kind: 'leave', leaveType: 'casual', start: '2027-02-16', end: '2027-02-17' },
-    { kind: 'leave', start: '2027-02-20', end: '2027-02-21' },
-  ] as const;
-  for (const period of periods) {
-    const state = dayState([...periods], 3, period.end);
-    assert.equal(state?.kind, 'leave');
-    assert.equal(state?.leaveType ?? 'normal', 'leaveType' in period ? period.leaveType : 'normal');
-    assert.equal(state?.projected, !('leaveType' in period));
-  }
+    { kind: 'stay' as const, start: '2027-02-01', end: '2027-02-07' },
+    { kind: 'leave' as const, start: '2027-02-08', end: '2027-02-09' },
+    { kind: 'leave' as const, start: '2027-02-20', end: '2027-02-21' },
+  ];
+  const logged = dayState(periods, 2, '2027-02-09');
+  assert.deepEqual(logged, { kind: 'leave', projected: false, dayNo: 2 });
+  const projected = dayState(periods, 2, '2027-02-21');
+  assert.deepEqual(projected, { kind: 'leave', projected: true, dayNo: 2 });
 });
 
 test('shiftMonth walks forwards and backwards across a year boundary', () => {

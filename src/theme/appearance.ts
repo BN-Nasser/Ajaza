@@ -5,8 +5,8 @@ export type { PaletteName };
 export type Mode = 'dark' | 'light';
 export type Accent = 'paper' | 'amber' | 'teal' | 'blue';
 export type Scale = 's' | 'm' | 'l';
-/** How the service is drawn: the record band, a ring, a bare figure, an arc, or a tally. */
-export type Shape = 'band' | 'ring' | 'figure' | 'arc' | 'tally';
+/** How the service is drawn: the record band, a ring, a bare figure, an arc, a tally, a halo, a bezel or a sunburst. */
+export type Shape = 'band' | 'ring' | 'figure' | 'arc' | 'tally' | 'halo' | 'bezel' | 'sunburst';
 
 export interface Appearance {
   mode: Mode;

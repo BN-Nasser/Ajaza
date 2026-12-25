@@ -1,9 +1,24 @@
 import { type AppData, EMPTY_DATA } from './types.ts';
+import type { Period } from '../engine/cycle.ts';
 import { isISODate, validateLog, validatePasses, validateSettings } from './validate.ts';
 import type { Pass } from '../engine/cycle.ts';
 
 export function exportBackup(data: AppData): string {
   return JSON.stringify({ app: 'ajaza', ...data }, null, 2);
+}
+
+/**
+ * A period as the app now knows it. Older files carry fields the app has since dropped - the
+ * leave type among them - and they are simply not carried over, so nothing stale can come back
+ * through a restore or a stored state.
+ */
+function cleanPeriod(p: Period): Period {
+  const out: Period = { kind: p.kind, start: p.start };
+  if (p.end !== undefined) out.end = p.end;
+  if (typeof p.name === 'string') out.name = p.name;
+  if (p.nameFixed === true) out.nameFixed = true;
+  if (typeof p.note === 'string' && p.note.length) out.note = p.note;
+  return out;
 }
 
 export type ParseResult = { ok: true; data: AppData } | { ok: false; errors: string[] };
@@ -21,7 +36,7 @@ export function parseBackup(text: string): ParseResult {
   if (r.version !== 1) return { ok: false, errors: ['version'] };
   const lang = r.lang === 'en' ? 'en' : 'ar';
   const settings = (r.settings ?? null) as AppData['settings'];
-  const log = Array.isArray(r.log) ? (r.log as AppData['log']) : [];
+  const log = Array.isArray(r.log) ? (r.log as AppData['log']).map(cleanPeriod) : [];
   const passes = Array.isArray(r.passes) ? (r.passes as Pass[]) : [];
   const errors = [...(settings ? validateSettings(settings) : []), ...validateLog(log), ...validatePasses(passes)];
   if (errors.length) return { ok: false, errors };

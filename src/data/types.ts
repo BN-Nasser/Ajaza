@@ -1,5 +1,5 @@
 import type { ISODate } from '../engine/dates.ts';
-import type { LeaveType, Pass, Period, Settings } from '../engine/cycle.ts';
+import type { Pass, Period, Settings } from '../engine/cycle.ts';
 import type { Numerals } from '../num.ts';
 import { DEFAULT_APPEARANCE, type Appearance } from '../theme/appearance.ts';
 
@@ -45,5 +45,5 @@ export const EMPTY_DATA: AppData = {
   appearance: DEFAULT_APPEARANCE,
 };
 
-export type { ISODate, LeaveType, Numerals, Pass, Period, Settings };
+export type { ISODate, Numerals, Pass, Period, Settings };
 export type { Appearance };

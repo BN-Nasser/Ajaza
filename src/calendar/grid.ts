@@ -1,5 +1,5 @@
 import { type ISODate, addDays, fromDay, toDay } from '../engine/dates.ts';
-import type { LeaveType, Period } from '../engine/cycle.ts';
+import type { Period } from '../engine/cycle.ts';
 import { weekdayIndex } from './holidays.ts';
 
 /** Weeks of a month, Saturday first. Cells outside the month are null. */
@@ -28,14 +28,13 @@ export interface DayState {
   projected: boolean;
   /** 1-based day number inside its period. */
   dayNo: number;
-  leaveType?: LeaveType;
 }
 
 export function dayState(periods: Period[], projectedFrom: number, d: ISODate): DayState | null {
   for (let i = 0; i < periods.length; i++) {
     const p = periods[i];
     const end = p.end ?? addDays(p.start, 0);
-    if (d >= p.start && d <= end) return { kind: p.kind, projected: i >= projectedFrom, dayNo: toDay(d) - toDay(p.start) + 1, ...(p.kind === 'leave' && p.leaveType ? { leaveType: p.leaveType } : {}) };
+    if (d >= p.start && d <= end) return { kind: p.kind, projected: i >= projectedFrom, dayNo: toDay(d) - toDay(p.start) + 1 };
   }
   return null;
 }

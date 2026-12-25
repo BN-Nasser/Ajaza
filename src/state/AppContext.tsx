@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import * as FS from 'expo-file-system/legacy';
 import * as Notifications from 'expo-notifications';
 import { exportBackup } from '../data/backup.ts';
-import { EMPTY_DATA, type AppData, type Lang, type LeaveType, type Numerals, type Pass, type Settings } from '../data/types.ts';
+import { EMPTY_DATA, type AppData, type Lang, type Numerals, type Pass, type Settings } from '../data/types.ts';
 import { store } from '../data/storage.ts';
 import { applySettings, endRunningAndStartNext, initialLog, renamePeriod, setPeriodNote, setPeriodRange } from '../data/model.ts';
 import { adjustPeriod } from '../engine/adjust.ts';
@@ -81,7 +81,6 @@ interface Ctx {
   addQuote(text: string): boolean;
   removeQuote(index: number): boolean;
   setPeriodDates(index: number, start: string, end: string): boolean;
-  setLeaveType(index: number, type: LeaveType): boolean;
   addPast(p: Period): boolean;
   removeLast(): boolean;
   addPass(p: Pass): boolean;
@@ -335,13 +334,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const list = data.userQuotes ?? [];
         if (index < 0 || index >= list.length) return false;
         commit({ ...data, userQuotes: list.filter((_, i) => i !== index) });
-        return true;
-      },
-      setLeaveType: (index, leaveType) => {
-        const p = data.log[index];
-        if (!p || p.kind !== 'leave') return false;
-        const log = data.log.map((q, i) => (i === index ? { ...q, leaveType } : q));
-        commit({ ...data, log });
         return true;
       },
       setPeriodDates: (index, start, end) => {

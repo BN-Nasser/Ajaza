@@ -1,5 +1,5 @@
 import { type ISODate, addDays, diffDays } from './dates.ts';
-import { buildPlan, periodLength, type LeaveType, type Pass, type Period, type Settings } from './cycle.ts';
+import { buildPlan, periodLength, type Pass, type Period, type Settings } from './cycle.ts';
 
 export interface Stats {
   /** Days of service completed so far, inclusive of today. */
@@ -16,8 +16,6 @@ export interface Stats {
   /** Mean leave length, rounded. */
   avgLeave: number;
   passDays: number;
-  /** Leave days per kind. */
-  byType: Record<LeaveType, number>;
   /** Leave days inside the current calendar year. */
   yearUsed: number;
   year: number;
@@ -48,9 +46,6 @@ export function computeStats(s: Settings, log: Period[], passes: Pass[], today: 
     const upTo = today < running.start ? 0 : Math.min(diffDays(running.start, today) + 1, s.leaveDays);
     leaveDays += Math.max(upTo, 0);
   }
-
-  const byType: Record<LeaveType, number> = { normal: 0, sick: 0, casual: 0 };
-  for (const p of closedLeaves) byType[p.leaveType ?? 'normal'] += periodLength(p);
 
   const year = Number(today.slice(0, 4));
   const yearFrom = `${year}-01-01`;
@@ -90,7 +85,6 @@ export function computeStats(s: Settings, log: Period[], passes: Pass[], today: 
     longestLeave: closedLeaves.reduce((n, p) => Math.max(n, periodLength(p)), 0),
     avgLeave: closedLeaves.length ? Math.round(leaveDays / closedLeaves.length) : 0,
     passDays: passes.reduce((n, p) => n + (diffDays(p.start, p.end) + 1), 0),
-    byType,
     yearUsed,
     year,
     halfService: addDays(s.startDate, Math.floor((total - 1) / 2)),

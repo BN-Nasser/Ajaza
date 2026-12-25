@@ -10,7 +10,10 @@ export interface Series {
   pass: string;
 }
 
-export const series: Record<'current' | 'ink' | 'cool' | 'warm', Series> = {
+export const series: Record<
+  'current' | 'ink' | 'cool' | 'warm' | 'sand' | 'slate' | 'olive' | 'plum' | 'coast' | 'ember',
+  Series
+> = {
   /** Amber and green, the pair he has been reading since the first build. */
   current: { stay: '#E8A33D', leave: '#4FBF9A', ramadan: '#9C8CD6', pass: '#6E9BD6' },
   /** Ink only: paper, warm grey, and two quieter greys for the rare marks. */
@@ -19,6 +22,18 @@ export const series: Record<'current' | 'ink' | 'cool' | 'warm', Series> = {
   cool: { stay: '#7FA6D8', leave: '#5FC2B0', ramadan: '#A98FD6', pass: '#D9DEE4' },
   /** Warm: amber, olive, rose, sand. */
   warm: { stay: '#E8A33D', leave: '#9BAE5A', ramadan: '#C98BB0', pass: '#D8CBB4' },
+  /** Sand: brass, sage, dusty violet, clay. The desert at noon, read quietly. */
+  sand: { stay: '#C9A227', leave: '#7C9A6B', ramadan: '#A98FD6', pass: '#A98A6B' },
+  /** Slate: steel blue, sea green, periwinkle, graphite. Cold light on a grey page. */
+  slate: { stay: '#8FA3B5', leave: '#5FB59A', ramadan: '#9C8CD6', pass: '#6E7B88' },
+  /** Olive: brass-green, moss, rose, stone. A field kit, not a dashboard. */
+  olive: { stay: '#B5A642', leave: '#5E8C4F', ramadan: '#C98BB0', pass: '#8A8F6B' },
+  /** Plum: violet, jade, gold, mauve. Evening, with one warm mark. */
+  plum: { stay: '#B48BD0', leave: '#5FB08A', ramadan: '#E0B15A', pass: '#8C7B9B' },
+  /** Coast: sea blue, sand-gold, lilac, teal. Two brights, two quiets. */
+  coast: { stay: '#6E9BD6', leave: '#E8C05A', ramadan: '#A98FD6', pass: '#5FA8A0' },
+  /** Ember: terracotta, pine, brass, clay-grey. The warmest set that still keeps leave green. */
+  ember: { stay: '#E07A4F', leave: '#6FB08A', ramadan: '#C9A227', pass: '#9B8577' },
 };
 
 export type PaletteName = keyof typeof series | 'custom';

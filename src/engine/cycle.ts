@@ -2,9 +2,6 @@ import { type ISODate, addDays, diffDays } from './dates.ts';
 
 export type Kind = 'stay' | 'leave';
 
-/** What kind of leave a leave period was. Stays never carry one. */
-export type LeaveType = 'normal' | 'sick' | 'casual';
-
 export interface Period {
   kind: Kind;
   start: ISODate;
@@ -16,8 +13,6 @@ export interface Period {
   nameFixed?: boolean;
   /** Optional free-text note he wrote for this period. */
   note?: string;
-  /** Leave periods only: normal, sick or casual. Missing means normal. */
-  leaveType?: LeaveType;
 }
 
 /** A short pass (permission / casual absence). It is a fact on the calendar, not part of the rotation. */

@@ -273,11 +273,9 @@ export function setPeriodKind(
   const from = log[index].kind;
   if (from === kind) return { ok: true, log, note: { from, to: kind, merged: null, flipped: 0, block: { kind, start: log[index].start, end: log[index].end } } };
 
-  const flipped = log.map((p, i) => {
+  const flipped = log.map((p, i): Period => {
     if (i < index) return { ...p };
-    const next: Period = { ...p, kind: p.kind === 'stay' ? 'leave' : 'stay' };
-    if (next.kind === 'stay') delete next.leaveType;
-    return next;
+    return { ...p, kind: p.kind === 'stay' ? 'leave' : 'stay' };
   });
 
   const join = (a: number, b: number, list: Period[]): Period[] => {
@@ -286,7 +284,6 @@ export function setPeriodKind(
     const merged: Period = { ...first, kind };
     if (last.end) merged.end = last.end;
     else delete merged.end;
-    if (kind === 'stay') delete merged.leaveType;
     return [...list.slice(0, a), merged, ...list.slice(b + 1)];
   };
 

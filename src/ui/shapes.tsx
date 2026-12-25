@@ -1,11 +1,11 @@
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { colors } from '../theme/colors.ts';
 import { font, leading, space } from '../theme/tokens.ts';
 import type { Shape } from '../theme/appearance.ts';
 import { diffDays } from '../engine/dates.ts';
 import { ServiceBand, type Segment } from './system.tsx';
-import { SHAPES, tallyBlocks } from './shapeModel.ts';
+import { bezelTicks, SHAPES, tallyBlocks } from './shapeModel.ts';
 import { useNum } from './common.tsx';
 
 /**
@@ -39,6 +39,9 @@ export function ServiceShape({ shape, periods, today, progress, compact, rule, h
   if (shape === 'tally') return <Tally periods={periods} today={today} progress={pct} compact={compact} height={height} />;
   if (shape === 'ring') return <Dial progress={pct} compact={compact} sweep={360} tone={tone} label={label} />;
   if (shape === 'arc') return <Dial progress={pct} compact={compact} sweep={270} tone={tone} label={label} />;
+  if (shape === 'halo') return <Halo periods={periods} today={today} progress={pct} compact={compact} tone={tone} label={label} />;
+  if (shape === 'bezel') return <Bezel progress={pct} compact={compact} tone={tone} label={label} />;
+  if (shape === 'sunburst') return <Sunburst periods={periods} today={today} progress={pct} compact={compact} tone={tone} label={label} />;
   return <View style={s.figure}>{rule || compact ? <View style={s.figureRule} /> : null}</View>;
 }
 
@@ -88,6 +91,193 @@ function Dial({
           transform={`rotate(${start} ${cx} ${cy})`}
         />
         {!compact && tone ? <Circle cx={dot.x} cy={dot.y} r={stroke * 0.46} fill={tone} /> : null}
+      </Svg>
+      {!compact ? (
+        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]} pointerEvents="none">
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+            <Text style={s.dialNum}>{n(Math.round(progress * 100))}</Text>
+            <Text style={s.dialPct}>%</Text>
+          </View>
+          {label ? <Text style={s.dialLbl}>{label}</Text> : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Two rings: the outer one is the whole service, the inner one is the period he is in.
+ * One glance answers both questions the app is for - how much is behind him, and how
+ * much of this period is left - without a second number on the page.
+ */
+function Halo({
+  periods,
+  today,
+  progress,
+  compact,
+  tone,
+  label,
+}: {
+  periods: Segment[];
+  today: string;
+  progress: number;
+  compact?: boolean;
+  tone?: string;
+  label?: string;
+}) {
+  const n = useNum();
+  const size = compact ? 38 : 176;
+  const outer = compact ? 3 : 9;
+  const inner = compact ? 2 : 6;
+  const gap = compact ? 3 : 8;
+  const rOuter = (size - outer) / 2;
+  const rInner = rOuter - outer / 2 - gap - inner / 2;
+  const cOuter = 2 * Math.PI * rOuter;
+  const cInner = 2 * Math.PI * rInner;
+  const current = periods.find((p) => today >= p.start && today <= (p.end ?? today));
+  const share = current ? (diffDays(current.start, today) + 1) / Math.max(diffDays(current.start, current.end ?? today) + 1, 1) : 0;
+  const pct = Math.max(0, Math.min(1, share));
+  const cx = size / 2;
+  const cy = size / 2;
+  return (
+    <View style={{ alignItems: 'center', justifyContent: 'center', height: compact ? 38 : 190 }}>
+      <Svg width={size} height={size}>
+        <Circle cx={cx} cy={cy} r={rOuter} stroke={colors.surfaceAlt} strokeWidth={outer} fill="none" />
+        <Circle
+          cx={cx}
+          cy={cy}
+          r={rOuter}
+          stroke={colors.text}
+          strokeWidth={outer}
+          strokeLinecap="round"
+          fill="none"
+          strokeDasharray={`${Math.max(cOuter * progress, 0.5)} ${cOuter}`}
+          transform={`rotate(-90 ${cx} ${cy})`}
+        />
+        <Circle cx={cx} cy={cy} r={rInner} stroke={colors.surfaceAlt} strokeWidth={inner} fill="none" />
+        <Circle
+          cx={cx}
+          cy={cy}
+          r={rInner}
+          stroke={tone ?? colors.leave}
+          strokeWidth={inner}
+          strokeLinecap="round"
+          fill="none"
+          strokeDasharray={`${Math.max(cInner * pct, 0.5)} ${cInner}`}
+          transform={`rotate(-90 ${cx} ${cy})`}
+        />
+      </Svg>
+      {!compact ? (
+        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]} pointerEvents="none">
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+            <Text style={s.dialNum}>{n(Math.round(progress * 100))}</Text>
+            <Text style={s.dialPct}>%</Text>
+          </View>
+          {label ? <Text style={s.dialLbl}>{label}</Text> : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * A watch bezel: the service cut into tick marks, the passed ones inked, the last of them
+ * capped in the colour of the period he is in. Reads as a gauge rather than a bar.
+ */
+function Bezel({ progress, compact, tone, label }: { progress: number; compact?: boolean; tone?: string; label?: string }) {
+  const n = useNum();
+  const size = compact ? 38 : 176;
+  const cx = size / 2;
+  const cy = size / 2;
+  const outer = size / 2 - 1;
+  const count = compact ? 24 : 60;
+  const ticks = bezelTicks(count, progress);
+  const tip = Math.min(Math.floor(progress * count), count - 1);
+  return (
+    <View style={{ alignItems: 'center', justifyContent: 'center', height: compact ? 38 : 190 }}>
+      <Svg width={size} height={size}>
+        {ticks.map((t) => {
+          const a = (t.at * 360 - 90) * (Math.PI / 180);
+          const long = !compact && Math.round(t.at * count) % 5 === 0;
+          const len = long ? size * 0.13 : size * 0.075;
+          const colour = !t.passed ? colors.surfaceHi : Math.round(t.at * count) === tip && tone ? tone : colors.text;
+          return (
+            <Line
+              key={t.at}
+              x1={cx + Math.cos(a) * (outer - len)}
+              y1={cy + Math.sin(a) * (outer - len)}
+              x2={cx + Math.cos(a) * outer}
+              y2={cy + Math.sin(a) * outer}
+              stroke={colour}
+              strokeWidth={compact ? 1.6 : long ? 3 : 2}
+              strokeLinecap="round"
+            />
+          );
+        })}
+      </Svg>
+      {!compact ? (
+        <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]} pointerEvents="none">
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+            <Text style={s.dialNum}>{n(Math.round(progress * 100))}</Text>
+            <Text style={s.dialPct}>%</Text>
+          </View>
+          {label ? <Text style={s.dialLbl}>{label}</Text> : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The service as a sunburst: one arc per period, the ones behind him inked, the one he is
+ * in coloured, the ones ahead left faint. It shows the rotation itself, not only the share.
+ */
+function Sunburst({
+  periods,
+  today,
+  progress,
+  compact,
+  tone,
+  label,
+}: {
+  periods: Segment[];
+  today: string;
+  progress: number;
+  compact?: boolean;
+  tone?: string;
+  label?: string;
+}) {
+  const n = useNum();
+  const size = compact ? 38 : 176;
+  const cx = size / 2;
+  const cy = size / 2;
+  const stroke = compact ? 4 : 12;
+  const r = (size - stroke) / 2 - (compact ? 0 : 6);
+  const lengths = periods.map((p) => Math.max(diffDays(p.start, p.end ?? p.start) + 1, 1));
+  const total = lengths.reduce((a, b) => a + b, 0) || 1;
+  const gapDeg = periods.length > 1 ? (compact ? 3 : 2.4) : 0;
+  let at = 0;
+  const arcs = periods.map((p, i) => {
+    const share = lengths[i] / total;
+    const from = at * 360 - 90 + gapDeg / 2;
+    const sweep = share * 360 - gapDeg;
+    at += share;
+    const isNow = today >= p.start && today <= (p.end ?? today);
+    const done = p.end !== undefined && today > p.end;
+    const colour = isNow ? tone ?? (p.kind === 'stay' ? colors.stay : colors.leave) : done ? colors.text : colors.surfaceHi;
+    const a0 = (from * Math.PI) / 180;
+    const a1 = ((from + Math.max(sweep, 0.6)) * Math.PI) / 180;
+    const large = sweep > 180 ? 1 : 0;
+    const x0 = cx + r * Math.cos(a0);
+    const y0 = cy + r * Math.sin(a0);
+    const x1 = cx + r * Math.cos(a1);
+    const y1 = cy + r * Math.sin(a1);
+    return <Path key={`${p.start}`} d={`M ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1}`} stroke={colour} strokeWidth={stroke} fill="none" strokeLinecap="butt" />;
+  });
+  return (
+    <View style={{ alignItems: 'center', justifyContent: 'center', height: compact ? 38 : 190 }}>
+      <Svg width={size} height={size}>
+        {arcs}
       </Svg>
       {!compact ? (
         <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]} pointerEvents="none">

@@ -41,9 +41,9 @@ test('an appearance saved by an older build gets a shape and a palette instead o
   assert.equal(paletteFor(old).stay.length, 7);
 });
 
-test('all five shapes exist, are distinct, and the tally draws its own blocks', () => {
-  assert.equal(SHAPES.length, 5);
-  assert.equal(new Set<Shape>(SHAPES).size, 5);
+test('every shape exists, is distinct, and the tally draws its own blocks', () => {
+  assert.equal(SHAPES.length, 8);
+  assert.equal(new Set<Shape>(SHAPES).size, 8);
   const periods = [
     { kind: 'stay' as const, start: '2026-01-01', end: '2026-01-10' },
     { kind: 'leave' as const, start: '2026-01-11', end: '2026-01-20' },

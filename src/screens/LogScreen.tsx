@@ -55,7 +55,7 @@ function Controls({ index, kind, tone }: { index: number; kind: Period['kind']; 
 /** Everything he can change about one period, as fields on ruled lines. */
 function EditPeriod({ index, p, tone }: { index: number; p: Period; tone: string }) {
   const s = useStyles(makeStyles);
-  const { lang, renamePeriodAt, setPeriodNoteAt, setPeriodDates, setLeaveType } = useApp();
+  const { lang, renamePeriodAt, setPeriodNoteAt, setPeriodDates } = useApp();
   const [name, setName] = useState(p.name ?? '');
   const [note, setNote] = useState(p.note ?? '');
   const [start, setStart] = useState(p.start);
@@ -70,23 +70,6 @@ function EditPeriod({ index, p, tone }: { index: number; p: Period; tone: string
   };
   return (
     <View style={{ marginTop: space.md }}>
-      {p.kind === 'leave' ? (
-        <View style={s.kindLine}>
-          <Text style={s.fieldLabel}>{t(lang, 'leaveTypeLbl')}</Text>
-          <View style={{ width: 200 }}>
-            <Segmented
-              compact
-              value={p.leaveType ?? 'normal'}
-              options={[
-                { id: 'normal' as const, label: t(lang, 'normalLeave') },
-                { id: 'sick' as const, label: t(lang, 'sickLeave') },
-                { id: 'casual' as const, label: t(lang, 'casualLeave') },
-              ]}
-              onChange={(k) => setLeaveType(index, k)}
-            />
-          </View>
-        </View>
-      ) : null}
       <Text style={s.fieldLabel}>{t(lang, 'cardName')}</Text>
       <TextInput
         value={name}
@@ -219,10 +202,6 @@ export function LogScreen() {
           const isCurrent = i === current;
           const len = diffDays(p.start, p.end!) + 1;
           const state = isCurrent ? t(lang, 'running') : isLogged ? t(lang, 'actual') : t(lang, 'expected');
-          const leaveKind =
-            p.kind === 'leave'
-              ? t(lang, (p.leaveType ?? 'normal') === 'sick' ? 'sickLeave' : (p.leaveType ?? 'normal') === 'casual' ? 'casualLeave' : 'normalLeave')
-              : '';
           const isOpen = isLogged && expanded === i;
           const compact = isLogged && !isCurrent && !isOpen;
           return (
@@ -261,7 +240,6 @@ export function LogScreen() {
                 </Text>
                 <Text style={[s.meta, tabular]}>
                   {digits(len)} {t(lang, 'daysUnit')}
-                  {leaveKind ? ` · ${leaveKind}` : ''}
                 </Text>
                 {p.note && !isOpen ? <Text style={[s.note, a]}>{p.note}</Text> : null}
               </Pressable>

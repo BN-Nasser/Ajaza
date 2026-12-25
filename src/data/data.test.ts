@@ -77,9 +77,17 @@ test('passes travel in the backup and are validated', () => {
   assert.equal(bad.ok, false);
 });
 
-test('leave kinds must sit on leaves only', () => {
-  const withType = (kind: 'stay' | 'leave', leaveType?: 'normal' | 'sick' | 'casual') => validateLog([{ kind, start: '2026-12-03', end: '2026-12-10', ...(leaveType ? { leaveType } : {}) }]);
-  assert.deepEqual(withType('leave', 'sick'), []);
-  assert.ok(withType('stay', 'sick').some((e) => e.startsWith('leaveType')));
-  assert.deepEqual(withType('leave'), []);
+test('a saved file that still carries the old leave type loads and keeps its periods', () => {
+  const log = [
+    { kind: 'stay', start: '2026-12-03', end: '2026-12-17' },
+    { kind: 'leave', start: '2026-12-18', end: '2026-12-27', leaveType: 'sick' },
+    { kind: 'stay', start: '2026-12-28' },
+  ];
+  assert.deepEqual(validateLog(log as never), []);
+  const back = parseBackup(JSON.stringify({ app: 'ajaza', version: 1, settings, log }));
+  assert.equal(back.ok, true);
+  if (back.ok) {
+    assert.equal(back.data.log.length, 3);
+    assert.deepEqual(back.data.log[1], { kind: 'leave', start: '2026-12-18', end: '2026-12-27' });
+  }
 });

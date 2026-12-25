@@ -6,9 +6,9 @@ import type { Settings } from './cycle.ts';
 const s: Settings = { startDate: '2026-12-03', endDate: '2027-09-01', stayDays: 15, leaveDays: 15 };
 const log = [
   { kind: 'stay' as const, start: '2026-12-03', end: '2026-12-17' },
-  { kind: 'leave' as const, start: '2026-12-18', end: '2026-12-27', leaveType: 'normal' as const },
+  { kind: 'leave' as const, start: '2026-12-18', end: '2026-12-27' },
   { kind: 'stay' as const, start: '2026-12-28', end: '2027-01-11' },
-  { kind: 'leave' as const, start: '2027-01-12', end: '2027-01-19', leaveType: 'sick' as const },
+  { kind: 'leave' as const, start: '2027-01-12', end: '2027-01-19' },
   { kind: 'stay' as const, start: '2027-01-20' },
 ];
 
@@ -21,7 +21,6 @@ test('stats read the log, not the projection', () => {
   assert.equal(st.longestStay, 15);
   assert.equal(st.longestLeave, 10);
   assert.equal(st.avgLeave, 9);
-  assert.deepEqual(st.byType, { normal: 10, sick: 8, casual: 0 });
   assert.equal(st.served, 54);
   assert.equal(st.left, 219);
 });

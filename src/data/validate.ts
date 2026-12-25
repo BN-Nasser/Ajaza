@@ -2,7 +2,6 @@ import { diffDays } from '../engine/dates.ts';
 import type { Pass, Period, Settings } from '../engine/cycle.ts';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const LEAVE_TYPES = ['normal', 'sick', 'casual'];
 
 export function isISODate(v: unknown): v is string {
   if (typeof v !== 'string' || !ISO.test(v)) return false;
@@ -32,7 +31,6 @@ export function validateLog(log: Period[]): string[] {
     if (p.end !== undefined && isISODate(p.start) && isISODate(p.end) && diffDays(p.start, p.end) < 0) {
       errors.push(`order:${i}`);
     }
-    if (p.leaveType !== undefined && (!LEAVE_TYPES.includes(p.leaveType) || p.kind !== 'leave')) errors.push(`leaveType:${i}`);
     if (i > 0) {
       const prev = log[i - 1];
       if (prev.end === undefined) errors.push(`open:${i - 1}`);
