@@ -1,8 +1,8 @@
 {
-  "versionCode": 47,
-  "versionName": "0.8.7",
-  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.8.7/Ajaza-0.8.7.apk",
-  "sha256": "418eb87d9ad8510ee764f4cb620a38d10153c02fde5b8299d44e6bc1ddc6b0c9",
-  "size": 33341982,
-  "notes": "Ajaza 0.8.7 (build 47): rebuild tool in the log screen. Give one length per period and it derives every date from 15 July, showing the old chain beside the new one before anything is written."
+  "versionCode": 48,
+  "versionName": "0.8.8",
+  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.8.8/Ajaza-0.8.8.apk",
+  "sha256": "b385752685bbace8a2a0a193d928bd2c3f60352d9b3aeb4c3a3228f11f94a40d",
+  "size": 33343534,
+  "notes": "Ajaza 0.8.8 (build 48): number pairs in Arabic text render in the right order, and the updater now reads the installed version from the package manager and always fetches a fresh manifest."
 }
