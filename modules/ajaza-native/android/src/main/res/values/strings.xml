@@ -25,4 +25,6 @@
   <string name="ajaza_empty_open">افتح التطبيق</string>
   <string name="ajaza_empty_no_leave">مفيش إجازة جاية</string>
   <string name="ajaza_empty_plan">الخطة لسه</string>
+  <string name="ajaza_day_of">يوم %1$s من %2$s</string>
+  <string name="ajaza_projected">متوقعة</string>
 </resources>

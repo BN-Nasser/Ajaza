@@ -157,12 +157,14 @@ object AjazaWidgetRender {
       "today" -> {
         text(views, R.id.w_date_day, day.dateDay, accent)
         text(views, R.id.w_date_month, day.dateMonth, ink)
-        text(views, R.id.w_date_of, "${day.dayOfService} / ${day.serviceDays}", muted)
+        // Said in words: a bare 164 / 414 pair is the one thing on a home screen that reads
+        // wrong in an Arabic line.
+        text(views, R.id.w_date_of, context.getString(R.string.ajaza_day_of, day.dayOfServiceText, day.serviceDaysText), muted)
       }
       "strip" -> {
         val w = dp(context, 300)
         val h = dp(context, (24 * scale).toInt())
-        val strip = runCatching { stripBitmap(w, h, snap, accent, snap.stay, snap.leave) }.getOrNull()
+        val strip = runCatching { stripBitmap(w, h, snap, accent, snap.stay, snap.leave, ink) }.getOrNull()
         if (strip != null) safe { views.setImageViewBitmap(R.id.w_img, strip) }
         text(views, R.id.w_start, day.planStart, muted)
         text(views, R.id.w_end, day.planEnd, muted)
@@ -172,7 +174,7 @@ object AjazaWidgetRender {
         if (day.nextLeaveDate.isEmpty()) say(context, views, R.string.ajaza_empty_no_leave)
         text(views, R.id.w_nextleave_date, day.nextLeaveDate, accent)
         text(views, R.id.w_nextleave_in, "${day.nextLeaveIn}", muted)
-        text(views, R.id.w_title, if (day.nextLeaveProjected) "…" else "", muted)
+        text(views, R.id.w_title, if (day.nextLeaveProjected) context.getString(R.string.ajaza_projected) else "", muted)
       }
       else -> {
         text(views, R.id.w_big, day.big, accent)
@@ -310,7 +312,7 @@ object AjazaWidgetRender {
   private fun boxOuterFor(cx: Float, cy: Float, r: Float): RectF = RectF(cx - r, cy - r, cx + r, cy + r)
 
   /** The whole plan as one thin strip, with the day he is on marked. */
-  private fun stripBitmap(width: Int, height: Int, snap: WidgetSnapshot, accent: String, stay: String, leave: String): Bitmap {
+  private fun stripBitmap(width: Int, height: Int, snap: WidgetSnapshot, accent: String, stay: String, leave: String, ink: String): Bitmap {
     val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bmp)
     // A hairline track under the plan: with nothing to draw, the strip still reads as a strip.
@@ -321,6 +323,7 @@ object AjazaWidgetRender {
     )
     var total = 0
     for (pair in snap.strip) total += if (pair.size > 1) pair[1] else 0
+    val planDays = total
     if (total < 1) total = 1
     var x = 0f
     val gap = height * 0.12f
@@ -336,6 +339,14 @@ object AjazaWidgetRender {
       }
       canvas.drawRoundRect(RectF(x, 0f, x + w - gap, height.toFloat()), height / 3f, height / 3f, paint)
       x += w
+    }
+    // Today, as a hairline across the strip: colour alone made it read as a progress bar.
+    if (snap.stripToday >= 0 && planDays > 0) {
+      val at = width * ((snap.stripToday + 0.5f) / planDays)
+      canvas.drawRect(
+        at - height * 0.07f, 0f, at + height * 0.07f, height.toFloat(),
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor(ink) },
+      )
     }
     return bmp
   }

@@ -21,6 +21,8 @@ class WidgetDay(o: JSONObject) {
   val leavesLeft: Int = o.optInt("leavesLeft", 0)
   val dayOfService: Int = o.optInt("dayOfService", 0)
   val serviceDays: Int = o.optInt("serviceDays", 0)
+  val dayOfServiceText: String = o.optString("dayOfServiceText", "${o.optInt("dayOfService", 0)}")
+  val serviceDaysText: String = o.optString("serviceDaysText", "${o.optInt("serviceDays", 0)}")
   val nextName: String = o.optString("nextName", "")
   val nextDate: String = o.optString("nextDate", "")
   val nextIn: Int = o.optInt("nextIn", 0)
@@ -46,6 +48,8 @@ class WidgetSnapshot(
   val day: WidgetDay?,
   val strip: List<IntArray>,
   val stripAt: Int,
+  /** How many days into the plan today is; -1 when the payload predates the tick. */
+  val stripToday: Int,
   val page: String,
   val ink: String,
   val muted: String,
@@ -63,9 +67,9 @@ class WidgetSnapshot(
     fun read(context: Context): WidgetSnapshot {
       val raw = context.getSharedPreferences(AjazaNativeModule.WIDGET_PREFS, Context.MODE_PRIVATE)
         .getString(AjazaNativeModule.WIDGET_PAYLOAD, null)
-      if (raw == null) return WidgetSnapshot(null, emptyList(), 0, PAGE, INK, MUTED, STAY, LEAVE, INK)
+      if (raw == null) return WidgetSnapshot(null, emptyList(), 0, -1, PAGE, INK, MUTED, STAY, LEAVE, INK)
       val json = runCatching { JSONObject(raw) }.getOrNull()
-        ?: return WidgetSnapshot(null, emptyList(), 0, PAGE, INK, MUTED, STAY, LEAVE, INK)
+        ?: return WidgetSnapshot(null, emptyList(), 0, -1, PAGE, INK, MUTED, STAY, LEAVE, INK)
       val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
       val dayJson = json.optJSONObject("days")?.optJSONObject(today)
       val c = json.optJSONObject("colours")
@@ -81,6 +85,7 @@ class WidgetSnapshot(
         day = dayJson?.let { WidgetDay(it) },
         strip = strip,
         stripAt = json.optInt("stripAt", 0),
+        stripToday = json.optInt("stripToday", -1),
         page = c?.optString("page", PAGE) ?: PAGE,
         ink = c?.optString("ink", INK) ?: INK,
         muted = c?.optString("muted", MUTED) ?: MUTED,

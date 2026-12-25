@@ -36,6 +36,9 @@ export interface WidgetPayload {
   /** Today's place in the service: day 164 of 414. */
   dayOfService: number;
   serviceDays: number;
+  /** The same two numbers in his own numerals, for the tile that says them in words. */
+  dayOfServiceText: string;
+  serviceDaysText: string;
   /** The next boundary on its own. */
   nextName: string;
   nextDate: string;
@@ -99,6 +102,8 @@ export function widgetPayload(plan: Plan, s: Settings, today: ISODate, lang: Lan
       leavesLeft: plan.leavesRemaining,
       dayOfService: 0,
       serviceDays,
+      dayOfServiceText: num(0, numerals),
+      serviceDaysText: num(serviceDays, numerals),
       nextName: t(lang, 'widgetStartName'),
       nextDate: formatDate(s.startDate, lang, false),
       nextIn: h.state.startsIn,
@@ -129,6 +134,8 @@ export function widgetPayload(plan: Plan, s: Settings, today: ISODate, lang: Lan
       leavesLeft: 0,
       dayOfService,
       serviceDays,
+      dayOfServiceText: num(dayOfService, numerals),
+      serviceDaysText: num(serviceDays, numerals),
       nextName: t(lang, 'widgetDone'),
       nextDate: '',
       nextIn: 0,
@@ -166,6 +173,8 @@ export function widgetPayload(plan: Plan, s: Settings, today: ISODate, lang: Lan
     leavesLeft: plan.leavesRemaining,
     dayOfService,
     serviceDays,
+    dayOfServiceText: num(dayOfService, numerals),
+    serviceDaysText: num(serviceDays, numerals),
     nextName: isLeave ? t(lang, 'widgetReturnName') : t(lang, 'widgetLeaveName'),
     nextDate: st.changeOn ? formatDate(st.changeOn, lang, false) : '',
     nextIn: st.changeIn ?? 0,
@@ -239,6 +248,8 @@ export interface WidgetSchedule {
   strip: number[][];
   /** Today's place in the strip, so the strip design can mark it. */
   stripAt: number;
+  /** How many days into the plan today is, for the tick that marks it. */
+  stripToday: number;
   colours: WidgetColours;
 }
 
@@ -265,5 +276,7 @@ export function widgetSchedule(
     if (today >= p.start && today <= (p.end ?? p.start)) stripAt = seen;
     seen += len;
   }
-  return { v: 3, takenOn: today, days, strip, stripAt, colours };
+  const planStart = plan.periods[0]?.start;
+  const stripToday = planStart ? Math.max(diffDays(planStart, today), 0) : 0;
+  return { v: 3, takenOn: today, days, strip, stripAt, stripToday, colours };
 }

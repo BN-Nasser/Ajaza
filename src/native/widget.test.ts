@@ -90,6 +90,8 @@ test('the payload carries the numbers every design reads', () => {
   assert.equal(w.serviceLbl, 'تقدم الخدمة');
   assert.equal(w.kindLbl, 'إجازة');
   assert.equal(w.dayOfService, 23); // 3 December to 25 December
+  assert.equal(w.dayOfServiceText, '23');
+  assert.equal(w.serviceDaysText, '273');
   assert.equal(w.serviceDays, 273);
   assert.equal(w.nextName, 'الرجوع للوحدة');
   assert.equal(w.nextDate, '1 يناير');
@@ -110,5 +112,6 @@ test('the strip is the whole plan, oldest first, with today marked', () => {
   assert.equal(total, planDays);
   assert.equal(sc.strip[0][0], 0, 'the plan opens on a stay');
   assert.equal(sc.strip[sc.stripAt][0], 1, 'today is inside a leave');
+  assert.equal(sc.stripToday, 22); // 3 December to 25 December, counted from the plan's first day
   assert.deepEqual(sc.colours, COLOURS);
 });
