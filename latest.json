@@ -1,8 +1,8 @@
 {
-  "versionCode": 62,
-  "versionName": "0.9.12",
-  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.9.12/Ajaza-0.9.12.apk",
-  "sha256": "f196711cd51faf7094b1a3f57a5e7233c77f276e87ab2b8a8382b3b2249c7378",
-  "size": 33822461,
-  "notes": "Ajaza 0.9.12 (build 62): الحلقة rebuilt on pre-rendered arcs as a new widget, the download in a foreground service with resume, the install from the front or from a notification, and previews on all eleven widgets."
+  "versionCode": 63,
+  "versionName": "0.9.13",
+  "apkUrl": "https://github.com/BN-Nasser/Ajaza/releases/download/v0.9.13/Ajaza-0.9.13.apk",
+  "sha256": "156d376bc297d718eadb1842acb19b91797b64696d3fb87ceaa83cc2d496a109",
+  "size": 33831329,
+  "notes": "Ajaza 0.9.13 (build 63): the three widget layouts that used a plain View now use a TextView with the same id and background, so the launcher accepts them."
 }
