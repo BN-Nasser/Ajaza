@@ -91,7 +91,7 @@
       android:orientation="horizontal"
       android:gravity="center_vertical">
 
-      <View
+      <TextView
         android:id="@+id/w_dot_service"
         android:layout_width="6dp"
         android:layout_height="6dp"
@@ -127,7 +127,7 @@
       android:orientation="horizontal"
       android:gravity="center_vertical">
 
-      <View
+      <TextView
         android:id="@+id/w_dot_period"
         android:layout_width="6dp"
         android:layout_height="6dp"

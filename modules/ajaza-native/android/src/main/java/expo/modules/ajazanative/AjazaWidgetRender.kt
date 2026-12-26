@@ -176,9 +176,9 @@ object AjazaWidgetRender {
         val inn = ((day.periodPct.coerceIn(0, 100) * (ARC_IN.size - 1)) + 50) / 100
         safe { views.setImageViewResource(R.id.w_arc_out, ARC_OUT[out]) }
         safe { views.setImageViewResource(R.id.w_arc_in, ARC_IN[inn]) }
-        safe { views.setInt(R.id.w_arc_out, "setColorFilter", Color.parseColor(ink)) }
-        safe { views.setInt(R.id.w_arc_in, "setColorFilter", Color.parseColor(accent)) }
-        text(views, R.id.w_pct, day.pctText, ink)
+        // The two arcs carry their own tone in the image itself, and the colour the widget is set
+        // to lives in the figure and the key - all through methods a launcher is allowed to call.
+        text(views, R.id.w_pct, day.pctText, accent)
         text(views, R.id.w_title, day.title, muted)
         text(views, R.id.w_sub, day.sub, muted)
         key(views, day, serviceTone, accent, ink, muted)

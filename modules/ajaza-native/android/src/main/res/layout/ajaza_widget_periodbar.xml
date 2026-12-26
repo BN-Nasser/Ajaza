@@ -31,7 +31,7 @@
     android:text="إجازة · ٦/١٥"/>
 
     <!-- The percentage is a period percentage, so it carries the period's dot. -->
-    <View
+    <TextView
       android:id="@+id/w_dot_period"
       android:layout_width="6dp"
       android:layout_height="6dp"
